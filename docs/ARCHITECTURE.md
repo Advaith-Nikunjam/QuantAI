@@ -1,10 +1,20 @@
-# Architecture decisions
+# Architecture
 
-- Begin with Python FastAPI, Python standard SQLite + Decimal, a separate worker, and the existing static prototype design. Static assets keep the initial setup reproducible without adding Node dependencies; the frontend can later migrate to React/TypeScript. SQLite serializes write transactions in the single-host foundation; PostgreSQL migration and worker lease/failover are future work.
-- The API is a state/control surface, not an order executor. The independent worker owns the public feed; source selection is fixed per database. Actual order submission is not implemented.
-- Public feed endpoints: https://docs.coindcx.com/ (Futures Get active instruments, Get instrument details, Get instrument candlesticks). HTTP status, completed candles, monotonically advancing timestamps, active instrument constraints, no automatic replay fallback.
-- Financial and quantity values use Decimal and persist as text. Ledger includes deposit, entry fee, settled close. Risk guard constrains paper notional, rejects minimum-size conflicts and stale/incomplete observations. Fresh completed bars only; no fabricated fills as exchange fills.
-- User control pauses entries. Existing simulated positions continue protective exit assessment on available data. The engine does not force trades. Label decisions, simulation, and offline sources.
-- Public feed failure or missing instrumentation prevents new paper entries. Explicit researcher-supplied FX is required and not an exchange conversion.
-- Current worker is single-instance only; never deploy multiple workers against one account. Multiple process startup and production orchestration remain incomplete.
-- Next gate: verify actual public response metadata/polling from authorised environment, add verified FX and funding data, complete the replay/book-based fill and risk engine, independently audit numerical assumptions, and set up a full integration test matrix before any live account work.
+```
+CoinDCX public endpoints -> worker -> archive / instrument rules / books
+                                -> all strategy shadow votes
+                                -> configured candidate ranking
+                                -> Guardian -> transactional paper ledger
+Authorized Telegram / RSS -> intelligence process -> signal evidence journal
+Archived completed bars -> isolated research replay -> strategy/ML reports
+Portfolio database -> FastAPI (authenticated state/control) -> responsive dashboard
+Caddy (TLS) -> API; worker and intelligence run independently of dashboard
+```
+
+The source mode and initial balance are invariant per ledger. Decimal/fixed-point values are persisted as text; UTC Unix timestamps record candle starts and observation times. Research can only receive past/complete candles per event; the simulation uses a subsequent completed close, not an executable market quote. Archive conflicts are retained without overwriting original data. Prior-window analog outcomes occur wholly before the query. Logistic training is time-split, labels purged at cutoff and an embargo applied to test features. Arena reports are retrospective, including earlier fixed windows and a held-out comparison; the user must not tune against repeated holdout results and claim independent performance.
+
+Portfolio risk uses modeled entry/exit costs, 1% single-trade risk cap, 2% aggregate modeled risk cap, 30% margin cap, 5% drawdown entry brake and 2% daily ledger-loss entry brake. These are configurable-in-code engineering assumptions, not advice or guaranteed realized loss caps. No leverage. Long/short position accounting, fees, estimated funding and trailing exits are modeled. All candidate votes are versioned, but only one explicitly selected strategy (which can be an ensemble) opens paper positions and never bypasses the Guardian. Simultaneous positions are allowed when remaining risk/exposure and available margin permit. Incomplete feeds and inactive instruments block entries; exits can be assessed only upon fresh observation. Missing bars, gaps, late fills and exact intra-bar chronology cannot be reconstructed.
+
+Public source and synthetic replay databases remain separate. Public observation uses CoinDCX official docs: https://docs.coindcx.com/. APIs for private trading do not exist here; no keys or order methods. Intelligence is isolated from execution: the strict parser and event tags only assist research, raw content is untrusted and escaped in UI. Source outcome review is limited to the bounded archive and observations after first receipt, not exchange fills or predictive accuracy.
+
+SQLite uses serialized write transactions; worker lease reduces duplicate-process risk on a single host. There is no multi-host consensus, genuine venue reconciliation, automatic trade-failover, or guaranteed stop execution. API serves same-origin assets with restrictive headers, bearer token required for remote controls; production template requires a strong secret and TLS proxy. A dedicated research CLI can be used without blocking the trading worker; database contention and full cloud operations need staging checks.

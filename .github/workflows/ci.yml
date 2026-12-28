@@ -1,4 +1,4 @@
-name: Foundation tests
+name: QuantAI regression tests
 on: [push, pull_request]
 jobs:
   test:

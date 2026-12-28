@@ -16,11 +16,24 @@ class Store:
             CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY,symbol TEXT,side INTEGER,qty TEXT,entry TEXT,exit TEXT,net TEXT,fees TEXT,opened INTEGER,closed INTEGER,reason TEXT);
             CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY,kind TEXT,amount TEXT,event_key TEXT UNIQUE,ts INTEGER);
             CREATE TABLE IF NOT EXISTS decisions(id INTEGER PRIMARY KEY,symbol TEXT,bar INTEGER,state TEXT,reason TEXT,score TEXT,event_key TEXT UNIQUE,ts INTEGER);
+            CREATE TABLE IF NOT EXISTS strategy_signals(symbol TEXT,bar INTEGER,strategy TEXT,version TEXT,side INTEGER,score TEXT,reason TEXT,observed INTEGER,PRIMARY KEY(symbol,bar,strategy,version));
+            CREATE TABLE IF NOT EXISTS archive(symbol TEXT,frame TEXT,bar_ts INTEGER,body TEXT NOT NULL,first_received INTEGER NOT NULL,PRIMARY KEY(symbol,frame,bar_ts));
+            CREATE TABLE IF NOT EXISTS ingestion_conflicts(symbol TEXT,frame TEXT,bar_ts INTEGER,received INTEGER,PRIMARY KEY(symbol,frame,bar_ts,received));
+            CREATE TABLE IF NOT EXISTS feed_cycles(ts INTEGER PRIMARY KEY, state TEXT NOT NULL, expected INTEGER, actual INTEGER);
+            CREATE TABLE IF NOT EXISTS books(symbol TEXT PRIMARY KEY,body TEXT NOT NULL,retrieved INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS research_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,created INTEGER,manifest TEXT,report TEXT);
+            CREATE TABLE IF NOT EXISTS source_events(id INTEGER PRIMARY KEY AUTOINCREMENT,source TEXT,external_id TEXT,digest TEXT,observed INTEGER,published INTEGER,revision INTEGER,body TEXT,parsed TEXT,UNIQUE(source,external_id,digest));
+            CREATE TABLE IF NOT EXISTS source_status(source TEXT PRIMARY KEY,status TEXT,updated INTEGER,detail TEXT);
+            CREATE TABLE IF NOT EXISTS validation(id INTEGER PRIMARY KEY CHECK(id=1),started INTEGER,config_hash TEXT,baseline_ledger_id INTEGER,baseline_equity TEXT);
+            CREATE TABLE IF NOT EXISTS worker_lease(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires INTEGER);
+            CREATE INDEX IF NOT EXISTS archive_by_time ON archive(frame,bar_ts);
+            CREATE INDEX IF NOT EXISTS ledger_by_time ON ledger(ts);
             CREATE TABLE IF NOT EXISTS equity(ts INTEGER PRIMARY KEY,value TEXT NOT NULL);
             """)
             c.execute("INSERT OR IGNORE INTO meta VALUES('source',?)",(cfg.source,))
             if self.get(c,"source")!=cfg.source: raise ValueError("Cannot reuse database across source modes")
             c.execute("INSERT OR IGNORE INTO meta VALUES('initial',?)",(str(cfg.initial_inr),))
+            if D(self.get(c,"initial"))!=cfg.initial_inr:raise ValueError("Existing ledger has a different initial balance")
             c.execute("INSERT OR IGNORE INTO meta VALUES('paused','true')")
             c.execute("INSERT OR IGNORE INTO meta VALUES('feed','not_connected')")
             c.execute("INSERT OR IGNORE INTO ledger(kind,amount,event_key,ts) VALUES('deposit',?,'initial',?)",(str(cfg.initial_inr),int(time.time())))
@@ -57,20 +70,41 @@ class Store:
         eq=cash+unreal
         initial=D(self.get(c,"initial"))
         peak=max([initial,eq]+[D(r[0]) for r in c.execute("SELECT value FROM equity")])
-        return {"initial":str(initial),"equity":str(eq),"realized":str(realized),"unrealized":str(unreal),"free":str(cash-margin),"margin":str(margin),"drawdown":str(max(D(0),1-eq/peak) if peak>0 else D(1)),"positions":[dict(p,pnl=str(self.pnl(p))) for p in ps]}
+        return {"initial":str(initial),"equity":str(eq),"realized":str(realized),"unrealized":str(unreal),"free":str(cash-margin+min(unreal,D(0))),"margin":str(margin),"drawdown":str(max(D(0),1-eq/peak) if peak>0 else D(1)),"positions":[dict(p,pnl=str(self.pnl(p))) for p in ps]}
     def update_market(self,symbol,frame,bars,now):
-        with self.tx() as c:c.execute("INSERT INTO market VALUES(?,?,?,?) ON CONFLICT(symbol,frame) DO UPDATE SET bars=excluded.bars,retrieved=excluded.retrieved",(symbol,frame,json.dumps([b.json() for b in bars]),now))
+        conflict=False
+        with self.tx() as c:
+            old=c.execute("SELECT retrieved FROM market WHERE symbol=? AND frame=?",(symbol,frame)).fetchone()
+            if old and old[0]>now:return
+            records=[(b,json.dumps(b.json(),sort_keys=True)) for b in bars]
+            for b,body in records:
+                prior=c.execute("SELECT body FROM archive WHERE symbol=? AND frame=? AND bar_ts=?",(symbol,frame,b.ts)).fetchone()
+                if prior and not all(D(json.loads(prior[0])[k])==D(b.json()[k]) for k in ("open","high","low","close","volume")):
+                    c.execute("INSERT OR IGNORE INTO ingestion_conflicts VALUES(?,?,?,?)",(symbol,frame,b.ts,now));conflict=True
+            if not conflict:
+                for b,body in records:c.execute("INSERT OR IGNORE INTO archive VALUES(?,?,?,?,?)",(symbol,frame,b.ts,body,now))
+                c.execute("INSERT INTO market VALUES(?,?,?,?) ON CONFLICT(symbol,frame) DO UPDATE SET bars=excluded.bars,retrieved=excluded.retrieved",(symbol,frame,json.dumps([b.json() for b in bars]),now))
+        if conflict:raise ValueError("Archived candle conflict; existing data preserved")
     def save_instrument(self,spec):
         with self.tx() as c:c.execute("INSERT INTO instruments VALUES(?,?) ON CONFLICT(symbol) DO UPDATE SET definition=excluded.definition",(spec.symbol,json.dumps(spec.json())))
     def snapshot(self):
         with self.tx() as c:
             ret=self.summary(c)
-            state={k:self.get(c,k) for k in ["source","feed","paused","worker","last_error","last_cycle"]}
+            state={k:self.get(c,k) for k in ["source","feed","paused","worker","last_error","last_cycle","universe_count","scan_count"]}
             ret.update(state)
-            ret["mode"]="paper";ret["phase"]="foundation";ret["entry_enabled"]=self.cfg.paper_entries
+            ret["mode"]="paper";ret["phase"]="research";ret["entry_enabled"]=self.cfg.paper_entries
+            ret["strategy"]=self.cfg.strategy
+            ret["funding_assumption"]=str(self.cfg.funding_rate) if self.cfg.funding_rate is not None else None
+            ret["fx_assumption"]=str(self.cfg.fx_inr)
+            ret["archive_count"]=c.execute("SELECT COUNT(*) FROM archive").fetchone()[0]
+            ret["sources"]=[dict(r) for r in c.execute("SELECT * FROM source_status")]
+            ret["books"]=[dict(symbol=r["symbol"],retrieved=r["retrieved"],**json.loads(r["body"])) for r in c.execute("SELECT * FROM books")]
+            ret["orders"]=[dict(r) for r in c.execute("SELECT * FROM decisions WHERE state IN ('paper_open','exit','rejected') ORDER BY id DESC LIMIT 100")]
             ret["trades"]=[dict(r) for r in c.execute("SELECT * FROM trades ORDER BY id DESC LIMIT 100")]
+            ret["strategy_signals"]=[dict(r) for r in c.execute("SELECT * FROM strategy_signals ORDER BY bar DESC,symbol,strategy LIMIT 120")]
             ret["decisions"]=[dict(r) for r in c.execute("SELECT * FROM decisions ORDER BY id DESC LIMIT 80")]
             ret["equity_history"]=[dict(r) for r in c.execute("SELECT * FROM equity ORDER BY ts DESC LIMIT 120")][::-1]
+            for p in ret["positions"]:p["last_mark_bar"]=self.get(c,"seen:"+p["symbol"])
             ret["market"]=[]
             for m in c.execute("SELECT * FROM market WHERE frame='5m'"):
                 xs=json.loads(m["bars"]);ret["market"].append({"symbol":m["symbol"],"price":xs[-1]["close"],"ts":xs[-1]["ts"],"retrieved":m["retrieved"],"change":str((D(xs[-1]["close"])/D(xs[0]["open"])-1)*100)})
@@ -79,3 +113,24 @@ class Store:
         with self.tx() as c:
             r=c.execute("SELECT * FROM market WHERE symbol=? AND frame=?",(symbol,frame)).fetchone()
             return {"source":self.cfg.source,"data":json.loads(r["bars"]) if r else [],"retrieved":r["retrieved"] if r else None}
+
+    def archive(self,limit=5000):
+        from .market import Candle,dec
+        with self.tx() as c:
+            out={}
+            for r in c.execute("SELECT * FROM (SELECT * FROM archive WHERE frame='5m' ORDER BY bar_ts DESC LIMIT ?) ORDER BY bar_ts",(limit,)):
+                d=json.loads(r["body"]);out.setdefault(r["symbol"],[]).append(Candle(d["ts"],*(dec(d[k]) for k in ("open","high","low","close","volume"))))
+            return out
+    def save_book(self,symbol,book,now):
+        with self.tx() as c:c.execute("INSERT INTO books VALUES(?,?,?) ON CONFLICT(symbol) DO UPDATE SET body=excluded.body,retrieved=excluded.retrieved",(symbol,json.dumps(book),now))
+    def report(self,kind,manifest,report):
+        with self.tx() as c:
+            cur=c.execute("INSERT INTO research_reports(kind,created,manifest,report) VALUES(?,?,?,?)",(kind,int(time.time()),json.dumps(manifest,sort_keys=True),json.dumps(report,allow_nan=False)))
+            return cur.lastrowid
+    def reports(self):
+        with self.tx() as c:return [dict(id=r["id"],kind=r["kind"],created=r["created"],manifest=json.loads(r["manifest"]),report=json.loads(r["report"])) for r in c.execute("SELECT * FROM research_reports ORDER BY id DESC LIMIT 8")]
+    def lease(self,owner,now,ttl=600):
+        with self.tx() as c:
+            r=c.execute("SELECT owner,expires FROM worker_lease WHERE id=1").fetchone()
+            if r and r["owner"]!=owner and r["expires"]>now:return False
+            c.execute("INSERT OR REPLACE INTO worker_lease VALUES(1,?,?)",(owner,now+ttl));return True

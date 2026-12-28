@@ -78,6 +78,22 @@ class CoinDCX:
         r.raise_for_status()
         return normalize_candles(r.json(),end_s=now,interval_s=seconds)
 
+    def book(self,symbol,now=None):
+        r=self.client.get("https://public.coindcx.com/market_data/v3/orderbook/"+symbol+"-futures/50")
+        r.raise_for_status();x=r.json()
+        return normalize_book(x,int(time.time()) if now is None else now)
+
+def normalize_book(x,now):
+    ts=int(x["ts"])//1000
+    if ts>now+10 or now-ts>120:raise ValueError("Stale order book")
+    bids=[(dec(p),dec(q)) for p,q in x["bids"].items()]
+    asks=[(dec(p),dec(q)) for p,q in x["asks"].items()]
+    if not bids or not asks or any(p<=0 or q<=0 for p,q in bids+asks):raise ValueError("Invalid order book")
+    bid=max(p for p,q in bids);ask=min(p for p,q in asks)
+    if bid>=ask:raise ValueError("Crossed order book")
+    mid=(bid+ask)/2
+    return {"ts":ts,"bid":str(bid),"ask":str(ask),"spread":str((ask-bid)/mid),"bid_depth":str(sum(p*q for p,q in bids)),"ask_depth":str(sum(p*q for p,q in asks))}
+
 class FixtureMarket:
     """Deterministic offline simulation only; never used as fallback."""
     def active(self): return {"B-BTC_USDT","B-ETH_USDT","B-SOL_USDT","B-XRP_USDT","B-BNB_USDT"}

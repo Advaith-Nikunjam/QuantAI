@@ -1,0 +1,23 @@
+# 24/7 VPS deployment runbook
+
+Status: template only; not deployed or independently verified on an actual cloud host. One host, one trading worker, persistent volume, TLS proxy. Staging public data must be checked before any prospective paper experiment.
+
+## Provision and configure
+
+1. Obtain a Linux VPS and a domain name. Configure DNS to the VPS. Install Docker Engine and Compose plugin from their official documentation for the server's distribution.
+2. Restrict SSH to your own access; allow inbound TCP 80 and 443 for Caddy. Do not publish FastAPI port 8000. Clone this repo.
+3. Copy `.env.example` to `.env`, set `QUANTAI_DOMAIN`, generate a random token (e.g. `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`), assign `QUANTAI_TOKEN` in the local file, run `chmod 600 .env`. Keep real secrets out of shell history, screenshots, public repos, and chats. Leave paper entry disabled. Optional authorized Telegram and RSS configuration stays server-side.
+4. Run `docker compose -f compose.prod.yaml config --quiet`, then `docker compose -f compose.prod.yaml up -d --build`. The production file is standalone, not an overlay for the development file.
+5. Check `docker compose -f compose.prod.yaml ps`, inspect logs, confirm HTTPS and no exposed API port. Browse the domain from the phone and laptop. Use Settings to enter the private server token. Unauthenticated state/control requests must fail.
+6. Verify production DNS/TLS, container restart, API health, worker freshness, data timestamps, archive continuity, actual CoinDCX public schema, cost assumptions, and authorized source connectivity. A health endpoint proves API liveness only, not market readiness.
+7. Verify simulated positions, stop/target behavior, duplicate prevention and restart accounting. For prospective paper validation use explicit documented modeled FX/funding, enable paper entries in configuration only after these checks, and freeze from the Validation page while flat.
+
+## Backup and recovery
+
+Use `docker compose -f compose.prod.yaml exec -T api python -m quantai.backup backup /app/data/backup-YYYYMMDD.sqlite3`. Copy it out using `docker compose -f compose.prod.yaml cp api:/app/data/backup-YYYYMMDD.sqlite3 ./backup-YYYYMMDD.sqlite3`. Retain encrypted off-host copies of private data; restrict permissions. Backup uses SQLite's online backup API with integrity check and refuses overwrite. Restore only to a new database path: `python -m quantai.backup restore BACKUP --destination NEW_DB`. Test restoration in a staging environment with the matching source and initial balance; do not overwrite the original.
+
+Restart policy is not a guarantee of uptime. Set up independent host, TLS, disk, worker freshness and feed failure alerts; automatic offsite backups, disaster recovery and multi-host failover are not provisioned by this template. An unavailable worker cannot observe or act on stops. No live execution exists. Do not add exchange keys to this version.
+
+## Upgrade / incident
+
+Pause paper entries in the UI, record current positions and backup before updating. Review migration notes, configuration and frozen experiment status. Run tests and restart. If feed is unreliable, pause and inspect. Never clear or recycle the ledger to hide losses. Reverting code does not reverse a database schema migration; restore to a separate staging path first. Rotating the private token requires updating the server environment and recreating the API.
