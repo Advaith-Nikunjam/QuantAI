@@ -23,7 +23,7 @@ docker compose --parallel 1 -f compose.prod.yaml build api worker intelligence >
 preflight
 
 echo "=== ENABLE POLICY ==="
-python3 -c 'import os,re,tempfile; from pathlib import Path; p=Path(".env"); rows=[line for line in p.read_text().splitlines() if not re.match(r"^\s*(?:export\s+)?QUANTAI_PAPER_POLICY_V2\s*=",line)]; fd,name=tempfile.mkstemp(prefix=".policy-env-",dir="."); f=os.fdopen(fd,"w"); f.write("\n".join(rows+["QUANTAI_PAPER_POLICY_V2=true"])+"\n"); f.close(); os.replace(name,p)'
+python3 -c 'import os,re,tempfile; from pathlib import Path; p=Path(".env"); rows=[line for line in p.read_text().splitlines() if not re.match(r"^\s*(?:export\s+)?(?:QUANTAI_PAPER_POLICY_V2|QUANTAI_ADAPTIVE_ALLOCATOR)\s*=",line)]; fd,name=tempfile.mkstemp(prefix=".policy-env-",dir="."); f=os.fdopen(fd,"w"); f.write("\n".join(rows+["QUANTAI_PAPER_POLICY_V2=true","QUANTAI_ADAPTIVE_ALLOCATOR=true"])+"\n"); f.close(); os.replace(name,p)'
 docker compose -f compose.prod.yaml config --quiet || { cp "$backup_dir/env" .env; exit 1; }
 
 echo "=== RECREATE SERVICES ==="

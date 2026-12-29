@@ -5,6 +5,7 @@ from dataclasses import replace
 import json,time
 from .market import Instrument
 from .strategies import candidate, VERSIONS
+from .allocation import quality_score, targets, exposure_correlation, volatility_leverage_cap, FLOOR
 
 SLIP=D(".0007")
 MAX_RISK=D(".01")
@@ -38,7 +39,7 @@ def maintenance_margin(notional,tiers):
         if remaining<=0:return total
     return None
 
-def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, funding_buffer=D(0), *, split_margin=False):
+def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, funding_buffer=D(0), *, split_margin=False, margin_fraction=None, risk_fraction=None):
     equity=D(summary["equity"]); free=D(summary["free"]); existing=D(summary["margin"])
     if equity<=0 or fx<=0:return D(0),"Capital or FX unavailable"
     if D(summary["drawdown"])>=MAX_DRAWDOWN:return D(0),"Drawdown circuit breaker"
@@ -48,11 +49,13 @@ def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, fun
     risk_per_unit=(abs(price-stop)+price*(spec.taker_fee*2+slippage*2+abs(funding_buffer)))*fx
     if risk_per_unit<=0:return D(0),"Invalid risk estimate"
     available=max(D(0),min(free,equity*MAX_EXPOSURE-existing))
+    slot_fraction=SLOT_MARGIN if margin_fraction is None else max(D(0),min(MAX_EXPOSURE,D(margin_fraction)))
     if split_margin:
         if len(summary.get("positions",[]))>=PARALLEL_SLOTS:return D(0),"Parallel position limit reached"
-        available=min(available,equity*SLOT_MARGIN)
+        available=min(available,equity*slot_fraction)
     reserved=sum((max(D(0),(D(p["entry"])-D(p["stop"]))*D(p["side"]))*D(p["qty"])*D(p["fx"])+D(p["entry"])*D(p["qty"])*D(p["fx"])*(D(p["fee_rate"])*2+slippage*2+abs(funding_buffer)) for p in summary.get("positions",[])),D(0))
-    risk_budget=max(D(0),min(equity*MAX_RISK,equity*D(".02")-reserved))
+    risk_cap=MAX_RISK if risk_fraction is None else max(D(0),min(MAX_RISK,D(risk_fraction)))
+    risk_budget=max(D(0),min(equity*risk_cap,equity*D(".02")-reserved))
     max_quantity=spec.max_qty
     if leverage>1:
         if not spec.leverage_tiers or not spec.maintenance_tiers or spec.liquidation_fee is None:
@@ -67,7 +70,7 @@ def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, fun
             minimum=(max(spec.min_quantity,spec.min_notional/price)/spec.quantity_increment).to_integral_value(rounding=ROUND_UP)*spec.quantity_increment
             margin_cost=minimum*price*fx*(D(1)/D(leverage)+spec.taker_fee)
             if margin_cost>min(free,equity*MAX_EXPOSURE-existing):return D(0),"Exchange minimum exceeds remaining portfolio margin budget"
-            if margin_cost>equity*SLOT_MARGIN:return D(0),"Exchange minimum exceeds per-position margin allocation"
+            if margin_cost>equity*slot_fraction:return D(0),"Exchange minimum exceeds per-position margin allocation"
         return D(0),"Exchange minimum exceeds paper risk budget"
     if leverage>1:
         # Require collateral to remain above maintenance and exit charges in a stress
@@ -83,11 +86,14 @@ def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, fun
             return D(0),"Modeled liquidation buffer insufficient"
     return quantity,"Guardian approved within modeled limits"
 
-def choose_size(summary,price,stop,cfg,spec):
+def choose_size(summary,price,stop,cfg,spec,allocation=None):
     """Size by modeled stop-loss risk first; choose least leverage for the largest
     feasible risk-constrained size, without treating a signal score as probability."""
-    cap=cfg.max_paper_leverage
-    attempts=[(guardian_size(summary,price,stop,cfg.fx_inr,spec,cfg.slippage,L,abs(cfg.funding_rate or D(0)) if cap>1 else D(0),split_margin=cfg.paper_policy_v2),L) for L in range(1,cap+1)]
+    cap=min(cfg.max_paper_leverage,allocation.get("max_leverage",cfg.max_paper_leverage)) if allocation else cfg.max_paper_leverage
+    funding_buffer=abs(cfg.funding_rate or D(0)) if cfg.max_paper_leverage>1 else D(0)
+    margin_fraction=allocation["margin_fraction"] if allocation else None
+    risk_fraction=allocation["risk_fraction"] if allocation else None
+    attempts=[(guardian_size(summary,price,stop,cfg.fx_inr,spec,cfg.slippage,L,funding_buffer,split_margin=cfg.paper_policy_v2,margin_fraction=margin_fraction,risk_fraction=risk_fraction),L) for L in range(1,cap+1)]
     best,L=max(attempts,key=lambda x:(x[0][0],-x[1]))
     qty,reason=best
     if not qty and cfg.paper_policy_v2 and cap>1:
@@ -106,7 +112,7 @@ def choose_size(summary,price,stop,cfg,spec):
         minimum=(max(spec.min_quantity,spec.min_notional/price)/spec.quantity_increment).to_integral_value(rounding=ROUND_UP)*spec.quantity_increment
         if minimum<=spec.max_qty:
             min_spec=replace(spec,max_qty=minimum)
-            feasible=[(guardian_size(summary,price,stop,cfg.fx_inr,min_spec,cfg.slippage,lev,abs(cfg.funding_rate or D(0)) if cap>1 else D(0)),lev) for lev in range(1,cap+1)]
+            feasible=[(guardian_size(summary,price,stop,cfg.fx_inr,min_spec,cfg.slippage,lev,funding_buffer,risk_fraction=risk_fraction),lev) for lev in range(1,cap+1)]
             for (q,_),lev in reversed(feasible):
                 if q==minimum:
                     return q,lev,"Guardian approved venue-minimum exception within total paper limits"
@@ -226,7 +232,7 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
                     c.execute("UPDATE positions SET mark=?,stop=?,peak=? WHERE id=?",(str(close),str(newstop),str(peak),p["id"]))
                 continue
         if exit_only:return
-        candidates=[]
+        candidates=[];vote_cache={}
         for symbol,bars in batches.items():
             if len(bars)<32 or any(b.ts-a.ts!=300 for a,b in zip(bars[-32:],bars[-31:])):continue
             latest=bars[-1]; key=f"entry:{symbol}:{latest.ts}"
@@ -250,7 +256,41 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
             if not side:
                 decision(c,symbol,latest.ts,"wait",why,0,key,now);continue
             candidates.append((score,symbol,latest,side,why,key))
-        for score,symbol,bar,side,why,key in sorted(candidates,reverse=True):
+            if cfg.adaptive_allocator:vote_cache[symbol]=votes
+        rankings={}
+        if cfg.adaptive_allocator:
+            initial_summary=store.summary(c)
+            for score,symbol,bar,side,why,key in candidates:
+                # Existing exposure, nonfresh observations and incomplete book/spec cannot compete.
+                if c.execute("SELECT 1 FROM positions WHERE symbol=?",(symbol,)).fetchone() or c.execute("SELECT 1 FROM decisions WHERE event_key=?",("exit:"+symbol+":"+str(bar.ts),)).fetchone():continue
+                if symbol not in entry_ready or not fresh_quote(symbol):continue
+                raw=c.execute("SELECT definition FROM instruments WHERE symbol=?",(symbol,)).fetchone()
+                book=c.execute("SELECT body,retrieved FROM books WHERE symbol=?",(symbol,)).fetchone()
+                if not raw or not book or cfg.fx_inr<=0 or cfg.funding_rate is None or now-book["retrieved"]>120:continue
+                try:
+                    spec=Instrument.from_json(json.loads(raw[0]));bd=json.loads(book["body"])
+                    if now-int(bd["ts"])>120 or D(bd["spread"])>D(".003"):continue
+                    entry=bar.close*(1+D(side)*slip)
+                    rankings[symbol]=quality_score(batches[symbol][:-1],side,score,vote_cache[symbol],spec,bd,entry,slip,cfg.funding_rate,cfg.fx_inr,D(initial_summary["equity"]))
+                except (ValueError,TypeError,KeyError,ArithmeticError):
+                    continue
+            original_scores={item[1]:item[0] for item in candidates}
+            ranked=sorted(rankings,key=lambda s:(D(rankings[s]["quality"]),original_scores[s],s),reverse=True)
+            for n,symbol in enumerate(ranked,1):
+                rankings[symbol].update(rank=n,pool_size=len(ranked),symbol=symbol,status="evaluated")
+                # Persist every scored opportunity, including rejected/paused; no score rewrites.
+                c.execute("INSERT OR IGNORE INTO opportunity_ranks(symbol,bar,observed,body) VALUES(?,?,?,?)",
+                          (symbol,batches[symbol][-1].ts,now,json.dumps(rankings[symbol])))
+        def order_key(item):
+            return (D(rankings[item[1]]["quality"]) if item[1] in rankings else D(-1),item[0],item[1]) if cfg.adaptive_allocator else (item[0],item[1])
+        def audit(symbol,bar,status,reason,extra=None):
+            if symbol not in rankings:return
+            row=rankings[symbol]
+            row.update(status=status,reason=reason)
+            if extra:row.update(extra)
+            c.execute("UPDATE opportunity_ranks SET body=? WHERE symbol=? AND bar=?",(json.dumps(row),symbol,bar))
+
+        for score,symbol,bar,side,why,key in sorted(candidates,key=order_key,reverse=True):
             if c.execute("SELECT 1 FROM decisions WHERE event_key=?",("exit:"+symbol+":"+str(bar.ts),)).fetchone():
                 decision(c,symbol,bar.ts,"wait","Exit processed in same bar",score,key,now);continue
             if c.execute("SELECT 1 FROM positions WHERE symbol=?",(symbol,)).fetchone():
@@ -279,14 +319,57 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
             if not row:
                 decision(c,symbol,bar.ts,"rejected","Instrument rules unavailable",score,key,now);continue
             spec=Instrument.from_json(json.loads(row[0]));price=bar.close*(1+D(side)*slip);stop=price*(1-D(side)*D(".008"));target=price*(1+D(side)*D(".018"))
-            qty,leverage,reason=choose_size(store.summary(c),price,stop,cfg,spec)
+            allocation=None;allocation_info={}
+            summary=store.summary(c)
+            if cfg.adaptive_allocator:
+                ranking=rankings.get(symbol)
+                if not ranking:
+                    decision(c,symbol,bar.ts,"rejected","Opportunity quality inputs unavailable",score,key,now);continue
+                quality=D(ranking["quality"])
+                if D(ranking["net_reward_risk"])<1:
+                    decision(c,symbol,bar.ts,"rejected","Modeled net reward/risk below 1",score,key,now);continue
+                if quality<FLOOR:
+                    decision(c,symbol,bar.ts,"rejected","Opportunity quality below experimental threshold",score,key,now);continue
+                corr=[]
+                for held_pos in summary["positions"]:
+                    held_bars=batches.get(held_pos["symbol"])
+                    if held_bars:
+                        value=exposure_correlation(batches[symbol][:-1],held_bars[:-1],side,held_pos["side"])
+                        if value is not None:corr.append(value)
+                # Compare with strongest remaining qualified competitor only while flat.
+                peers=[D(rankings[s]["quality"]) for s in ranked if s!=symbol and rankings[s]["rank"]>ranking["rank"] and D(rankings[s]["net_reward_risk"])>=1][:1] if not summary["positions"] else []
+                allocation=targets(quality,peers,max(corr) if corr else None)
+                if allocation is None:
+                    decision(c,symbol,bar.ts,"rejected","Opportunity quality below experimental threshold",score,key,now);continue
+                allocation["max_leverage"]=volatility_leverage_cap(ranking["atr_fraction"],cfg.max_paper_leverage)
+                allocation_info={"volatility_leverage_cap":allocation["max_leverage"],"risk_fraction":str(allocation["risk_fraction"]),"margin_fraction":str(allocation["margin_fraction"]),
+                                 "risk_target_inr":str(D(summary["equity"])*allocation["risk_fraction"]),
+                                 "margin_target_inr":str(D(summary["equity"])*allocation["margin_fraction"]),
+                                 "signed_exposure_correlation":str(allocation["correlation"]) if allocation["correlation"] is not None else None,
+                                 "correlation_reduced":allocation["correlation_reduced"]}
+                audit(symbol,bar.ts,"evaluated","Ranking and portfolio allocation calculated",allocation_info)
+            if cfg.adaptive_allocator and cfg.source=="coindcx":
+                depth_cap=D(bd["ask_depth"] if side==1 else bd["bid_depth"])*D(".01")/price
+                if depth_cap<max(spec.min_quantity,spec.min_notional/price):
+                    decision(c,symbol,bar.ts,"rejected","Insufficient modeled book depth for exchange minimum",score,key,now);continue
+                spec=replace(spec,max_qty=min(spec.max_qty,depth_cap))
+            qty,leverage,reason=choose_size(summary,price,stop,cfg,spec,allocation)
             if cfg.source=="coindcx" and qty>0 and qty*price>D(bd["ask_depth"] if side==1 else bd["bid_depth"])*D(".01"):
                 qty=D(0);reason="Insufficient modeled book depth"
             if qty<=0:decision(c,symbol,bar.ts,"rejected",reason,score,key,now);continue
             notional=price*qty*cfg.fx_inr; margin=notional/D(leverage);fee=notional*spec.taker_fee
             store.ledger(c,"entry_fee",-fee,key,now)
             c.execute("INSERT INTO positions(symbol,side,qty,entry,stop,target,margin,fx,fee_rate,mark,opened,entry_fee,peak,leverage,maintenance_tiers,liquidation_fee,hold_policy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",(symbol,side,str(qty),str(price),str(stop),str(target),str(margin),str(cfg.fx_inr),str(spec.taker_fee),str(bar.close),bar.ts,str(fee),str(bar.close),leverage,json.dumps([[str(a),str(b)] for a,b in spec.maintenance_tiers]),str(spec.liquidation_fee or 0),ADAPTIVE_HOLD if cfg.paper_policy_v2 else FIXED_HOLD))
+            if cfg.adaptive_allocator:
+                audit(symbol,bar.ts,"paper_open",reason,{**allocation_info,"leverage":leverage,
+                      "actual_margin_inr":str(margin),"notional_inr":str(notional)})
+                why+=f"; quality {D(rankings[symbol]['quality']):.1f}/100; rank {rankings[symbol]['rank']}/{rankings[symbol]['pool_size']}"
             decision(c,symbol,bar.ts,"paper_open",why+"; "+reason+f"; adaptive-paper-v1 {leverage}x; notional INR {notional:.2f}; margin INR {margin:.2f}; holding {ADAPTIVE_HOLD if cfg.paper_policy_v2 else FIXED_HOLD}",score,key,now)
+        if cfg.adaptive_allocator:
+            for symbol,row in rankings.items():
+                if row["status"]=="paper_open":continue
+                d=c.execute("SELECT state,reason FROM decisions WHERE event_key=?",(f"entry:{symbol}:{batches[symbol][-1].ts}",)).fetchone()
+                if d:audit(symbol,batches[symbol][-1].ts,d["state"],d["reason"])
         equity=store.summary(c)["equity"]
         c.execute("INSERT OR REPLACE INTO equity(ts,value) VALUES(?,?)",(now,equity))
         store.set(c,"last_cycle",now)

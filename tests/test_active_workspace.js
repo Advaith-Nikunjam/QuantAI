@@ -21,11 +21,12 @@ const ctx={
  table:rows=>'rows:'+rows.length,pages:{overview:'Overview',terminal:'Terminal',positions:'Active trades',history:'History'},
  showPrice(){},loadChart(){ctx.loaded=(ctx.loaded||0)+1},drawCandles(){},drawEquity(){},requestAnimationFrame:f=>f(),renderDetails(){},loadExtra(){},
 };
-vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('function durationLabel('),src.indexOf('const tradeCols='))+src.slice(src.indexOf('function historyCards('),src.indexOf('function renderTables('))+functions+nav+plot,ctx);
+vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('function qualityLabel('),src.indexOf('const tradeCols='))+src.slice(src.indexOf('function historyCards('),src.indexOf('function renderTables('))+functions+nav+plot,ctx);
 const p1={symbol:'B-GUN_USDT',side:1,leverage:4,entry:'0.00105',stop:'0.00104',target:'0.00107',mark:'0.00106',qty:'180',fx:'100',margin:'200',entry_fee:'0.65',pnl:'1.23',opened:1790000000,mark_time:1790000300,mark_source:'public mark price'};
+p1.allocation={quality:'84.4',rank:1,pool_size:3,margin_target_inr:'170',risk_target_inr:'9',actual_margin_inr:'140',net_reward_risk:'1.6',volatility_leverage_cap:4,components:{setup:'20'},weights:{setup:25},status:'paper_open',reason:'Guardian approved'};
 p1.outcome_projection={tp_net_inr:'12.40',sl_net_inr:'-8.80'};
 p1.entry_setup={status:'verified',label:'Range breakout',explanation:'Recorded range break',signal_ts:p1.opened-300,signal_close:'0.00104',entry_bar:p1.opened,range:{start:p1.opened-6300,end:p1.opened-300,high:'0.00103',low:'0.001'},series:[]};
-const p2={...p1,outcome_projection:{tp_net_inr:'10.2',sl_net_inr:'2.1'},entry_setup:{status:'unavailable',reason:'Missing original lookback'},symbol:'B-AZTEC_USDT',side:-1,pnl:'-0.30',entry:'0.0081',stop:'0.0082',target:'0.0079'};
+const p2={...p1,allocation:null,outcome_projection:{tp_net_inr:'10.2',sl_net_inr:'2.1'},entry_setup:{status:'unavailable',reason:'Missing original lookback'},symbol:'B-AZTEC_USDT',side:-1,pnl:'-0.30',entry:'0.0081',stop:'0.0082',target:'0.0079'};
 ctx.state={paper_policy_v2:true,paper_limits:{max_positions:2,remaining_margin_budget:'0'},positions:[p1,p2],market:[{symbol:'B-BTC_USDT'}],quotes:[{symbol:'B-UNHELD_USDT'}],orders:[{symbol:p1.symbol,state:'paper_open',bar:p1.opened,ts:p1.opened+300,reason:'Research signal <test>'}]};
 vm.runInContext("navigate('positions')",ctx);
 assert.equal(el('dashboard').hidden,false);
@@ -38,6 +39,8 @@ assert.equal(el('symbol').value,p1.symbol);
 assert.equal(el('symbol').disabled,false);
 assert.equal(el('levelEntry').textContent,'$'+p1.entry);
 assert.equal(el('tradeMargin').textContent,'₹200');
+assert(el('selectedPositionDetails').innerHTML.includes('84.4/100')&&el('selectedPositionDetails').innerHTML.includes('20.0 / 25'));
+assert(el('activePositionList').innerHTML.includes('Quality 84.4/100'));
 assert.equal(el('tradeLeverage').textContent,'4x');
 assert.equal(el('tradeTP').textContent,'+₹12.40');
 assert.equal(el('tradeSL').textContent,'₹-8.80');

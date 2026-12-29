@@ -112,3 +112,15 @@ button.chip.active-shortcut{border:1px solid #384a40;padding:5px 9px;background:
 .closed-reason{padding:9px 10px;background:#1b222d;border-radius:6px;display:grid;gap:5px;margin-bottom:10px}
 .closed-reason b{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 @media(max-width:760px){.closed-trade-card{padding:10px}.closed-trade-grid{grid-template-columns:minmax(0,1fr)}}
+.quality-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
+.quality-heading>div{display:grid;gap:4px;min-width:0}
+.quality-heading small{color:var(--muted);font-size:11px}
+.quality-heading strong{font-size:23px;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.quality-factors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px;margin-top:12px}
+.quality-factor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;font-size:11px}
+.quality-factor span{color:var(--muted)}
+.quality-factor b{font-variant-numeric:tabular-nums;font-size:11px}
+.quality-track{grid-column:1/-1;height:5px;border-radius:4px;background:#252e3b;overflow:hidden}
+.quality-track span{display:block;height:100%;border-radius:4px;background:#80c3f0}
+.rank-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}
+@media(max-width:760px){.quality-factors,.rank-grid{grid-template-columns:minmax(0,1fr)}}

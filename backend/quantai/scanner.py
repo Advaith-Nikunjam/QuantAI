@@ -72,10 +72,11 @@ def bulk_cycle(cfg,store,market,now=None):
     movers=sorted((r for r in volume_ranked[:max(1,len(volume_ranked)//2)] if r["change"]!=""),key=lambda r:(-abs(D(r["change"])),r["symbol"]))[:max(1,cfg.hot_universe//6)]
     ranked=[r["symbol"] for r in movers+volume_ranked]
     chosen,hot_count=choose_symbols(cfg,active,held,ranked,attempted)
-    with store.tx() as c:
-        c.executemany("INSERT INTO scan_attempts VALUES(?,?) ON CONFLICT(symbol) DO UPDATE SET attempted=excluded.attempted",((s,started) for s in chosen))
+    if not cfg.adaptive_allocator:
+        with store.tx() as c:
+            c.executemany("INSERT INTO scan_attempts VALUES(?,?) ON CONFLICT(symbol) DO UPDATE SET attempted=excluded.attempted",((s,started) for s in chosen))
     batches={};ready=set();complete=set();blocked=set();revised=set();errors=[];rate=False
-    skipped=set()
+    skipped=set();attempted_this_cycle=set()
     # Only new, eligible bars can produce a new entry in this scan. Checking the
     # exact current completed bar avoids repeated metadata/order-book requests.
     with store.tx() as c:
@@ -114,9 +115,18 @@ def bulk_cycle(cfg,store,market,now=None):
         nonlocal rate
         for i in range(0,len(symbols),MAX_PARALLEL):
             if rate:break
+            # Keep held exits first. In ranking mode, avoid starting another network
+            # group when a prepared entry cohort approaches its original 120s deadline.
+            # This is a bounded cohort, not a global ranking of all quoted instruments.
+            if cfg.adaptive_allocator and evaluate and ready-held_set and started%300<=ENTRY_MAX_AGE and clock()>=started//300*300+ENTRY_MAX_AGE-30:
+                break
+            wave=symbols[i:i+MAX_PARALLEL]
             with store.tx() as c:
                 if clock()<int(store.get(c,"scanner_cooldown_until","0")):break
-            for sym,bars,spec,book,problems,rl,received,skip in pool.map(fetch,symbols[i:i+MAX_PARALLEL]):
+                if cfg.adaptive_allocator:
+                    c.executemany("INSERT INTO scan_attempts VALUES(?,?) ON CONFLICT(symbol) DO UPDATE SET attempted=excluded.attempted",((s,clock()) for s in wave))
+            attempted_this_cycle.update(wave)
+            for sym,bars,spec,book,problems,rl,received,skip in pool.map(fetch,wave):
                 if rl:rate=True;cooldown(store,clock())
                 if problems:errors.append(sym+":"+",".join(problems))
                 if bars:
@@ -130,7 +140,7 @@ def bulk_cycle(cfg,store,market,now=None):
                         if not problems and spec and book:ready.add(sym);complete.add(sym)
                         if not problems and skip:skipped.add(sym);complete.add(sym)
                     except Exception as exc:errors.append(sym+":"+type(exc).__name__)
-            if evaluate and cfg.paper_policy_v2 and batches:
+            if evaluate and cfg.paper_policy_v2 and not cfg.adaptive_allocator and batches:
                 # Evaluate each bounded wave before subsequent requests consume
                 # its 120-second entry window. Held observations remain in the
                 # cumulative batch and all existing risk gates still run.
@@ -143,11 +153,12 @@ def bulk_cycle(cfg,store,market,now=None):
         if batches:tick(store,batches,clock(),blocked_symbols=blocked,exit_only=True)
         collect([s for s in chosen if s not in held_set],pool,evaluate=True)
     finished=clock()
+    actual_count=len(attempted_this_cycle) if cfg.adaptive_allocator else len(chosen)
     with store.tx() as c:
         store.set(c,"worker",finished)
-        state=("partial" if errors or len(complete)!=len(chosen) else "connected") if batches else "unavailable"
+        state=("partial" if errors or len(complete)!=actual_count else "connected") if batches else "unavailable"
         store.set(c,"feed",state);store.set(c,"last_error","; ".join(errors)[:1000])
-        store.set(c,"universe_count",len(active));store.set(c,"scan_count",len(chosen));store.set(c,"hot_count",hot_count)
+        store.set(c,"universe_count",len(active));store.set(c,"scan_count",actual_count);store.set(c,"hot_count",hot_count)
         store.set(c,"revision_symbols",len(revised));store.set(c,"revision_quarantine_count",len(blocked))
         store.set(c,"last_cycle",finished)
         if cfg.paper_policy_v2:
@@ -155,7 +166,8 @@ def bulk_cycle(cfg,store,market,now=None):
             store.set(c,"scan_stale",sum(finished-(b[-1].ts+300)>ENTRY_MAX_AGE for b in batches.values()))
             store.set(c,"scan_ready",len(ready));store.set(c,"scan_skipped",len(skipped))
             store.set(c,"scan_duration",finished-started)
-        c.execute("INSERT OR REPLACE INTO feed_cycles VALUES(?,?,?,?)",(finished,state,len(chosen),len(complete)))
+            store.set(c,"scan_deferred",len(chosen)-actual_count)
+        c.execute("INSERT OR REPLACE INTO feed_cycles VALUES(?,?,?,?)",(finished,state,actual_count,len(complete)))
     if batches:tick(store,batches,finished,blocked_symbols=blocked,entry_ready=ready)
 
 def run_bulk(cfg,store,quote_market,candle_market,owner):

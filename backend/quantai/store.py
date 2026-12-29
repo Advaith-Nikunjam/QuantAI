@@ -18,6 +18,8 @@ class Store:
             CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY,symbol TEXT,side INTEGER,qty TEXT,entry TEXT,exit TEXT,net TEXT,fees TEXT,opened INTEGER,closed INTEGER,reason TEXT);
             CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY,kind TEXT,amount TEXT,event_key TEXT UNIQUE,ts INTEGER);
             CREATE TABLE IF NOT EXISTS decisions(id INTEGER PRIMARY KEY,symbol TEXT,bar INTEGER,state TEXT,reason TEXT,score TEXT,event_key TEXT UNIQUE,ts INTEGER);
+            CREATE TABLE IF NOT EXISTS opportunity_ranks(symbol TEXT,bar INTEGER,observed INTEGER,body TEXT NOT NULL,PRIMARY KEY(symbol,bar));
+            CREATE INDEX IF NOT EXISTS opportunity_ranks_time ON opportunity_ranks(observed);
             CREATE TABLE IF NOT EXISTS strategy_signals(symbol TEXT,bar INTEGER,strategy TEXT,version TEXT,side INTEGER,score TEXT,reason TEXT,observed INTEGER,PRIMARY KEY(symbol,bar,strategy,version));
             CREATE TABLE IF NOT EXISTS archive(symbol TEXT,frame TEXT,bar_ts INTEGER,body TEXT NOT NULL,first_received INTEGER NOT NULL,PRIMARY KEY(symbol,frame,bar_ts));
             CREATE TABLE IF NOT EXISTS ingestion_conflicts(symbol TEXT,frame TEXT,bar_ts INTEGER,received INTEGER,PRIMARY KEY(symbol,frame,bar_ts,received));
@@ -131,7 +133,7 @@ class Store:
         with self.tx() as c:
             now=int(time.time())
             ret=self.summary(c,display_quotes=True,now=now)
-            state={k:self.get(c,k) for k in ["source","feed","paused","worker","last_error","last_cycle","universe_count","scan_count","quote_feed","quote_received","quote_count","quote_error","hot_count","revision_quarantine_count","scanner_cooldown_until","scan_fresh","scan_stale","scan_ready","scan_duration","scan_skipped"]}
+            state={k:self.get(c,k) for k in ["source","feed","paused","worker","last_error","last_cycle","universe_count","scan_count","quote_feed","quote_received","quote_count","quote_error","hot_count","revision_quarantine_count","scanner_cooldown_until","scan_fresh","scan_stale","scan_ready","scan_duration","scan_skipped","scan_deferred"]}
             ret.update(state)
             ret["bulk_scanner"]=self.cfg.bulk_scanner
             ret["quote_poll_seconds"]=self.cfg.quote_poll_seconds
@@ -146,10 +148,12 @@ class Store:
             from .engine import MAX_EXPOSURE,SLOT_MARGIN,PARALLEL_SLOTS
             equity=D(ret["equity"])
             ret["paper_policy_v2"]=self.cfg.paper_policy_v2
+            ret["adaptive_allocator"]=self.cfg.adaptive_allocator
+            ret["opportunity_ranks"]=[dict(json.loads(r["body"]),observed=r["observed"],bar=r["bar"]) for r in c.execute("SELECT * FROM opportunity_ranks ORDER BY observed DESC,bar DESC,symbol LIMIT 50")]
             ret["paper_limits"]={"max_positions":PARALLEL_SLOTS if self.cfg.paper_policy_v2 else None,
                                  "total_margin_cap":str(equity*MAX_EXPOSURE),
                                  "remaining_margin_budget":str(max(D(0),min(D(ret["free"]),equity*MAX_EXPOSURE-D(ret["margin"])))),
-                                 "per_position_margin_target":str(equity*SLOT_MARGIN) if self.cfg.paper_policy_v2 else None}
+                                 "per_position_margin_target":str(equity*SLOT_MARGIN) if self.cfg.paper_policy_v2 and not self.cfg.adaptive_allocator else None}
             ret["recent_rejections"]=[{"reason":r[0],"count":r[1]} for r in c.execute("SELECT reason,COUNT(*) FROM decisions WHERE ts>=? AND state='rejected' GROUP BY reason ORDER BY COUNT(*) DESC LIMIT 8",(now-1800,))]
             ret["leverage_model"]="adaptive-tiered-paper-v1" if self.cfg.max_paper_leverage>1 else "unleveraged-paper"
             ret["funding_assumption"]=str(self.cfg.funding_rate) if self.cfg.funding_rate is not None else None
@@ -167,6 +171,9 @@ class Store:
                 p["last_mark_bar"]=self.get(c,"seen:"+p["symbol"])
                 p["outcome_projection"]=projection(c,p,self.cfg.slippage)
                 p["entry_setup"]=entry_setup(c,p)
+            for p in ret["positions"]+ret["trades"]:
+                rank=c.execute("SELECT body FROM opportunity_ranks WHERE symbol=? AND bar=?",(p["symbol"],p["opened"])).fetchone()
+                if rank:p["allocation"]=json.loads(rank[0])
             ret["market"]=[]
             for m in c.execute("SELECT symbol,retrieved,json_extract(bars,'$[#-1].close') AS close,json_extract(bars,'$[#-1].ts') AS ts,json_extract(bars,'$[0].open') AS first FROM market WHERE frame='5m'"):
                 if m["first"] and m["close"]:ret["market"].append({"symbol":m["symbol"],"price":m["close"],"ts":m["ts"],"retrieved":m["retrieved"],"change":str((D(m["close"])/D(m["first"])-1)*100)})

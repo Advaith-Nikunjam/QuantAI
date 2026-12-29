@@ -24,7 +24,7 @@ def run_replay(cfg,data,instruments, *, strategy="baseline", start=None,end=None
     if not data or not any(len(v)>=32 for v in data.values()):raise ValueError("Insufficient history")
     if cfg.fx_inr<=0:raise ValueError("Explicit modeled FX required")
     with tempfile.TemporaryDirectory() as tmp:
-        c=replace(cfg,db=Path(tmp)/"research.sqlite3",source="replay",bulk_scanner=False,paper_policy_v2=False,paper_entries=True,max_paper_leverage=1,strategy=strategy,slippage=cfg.slippage if slip is None else slip)
+        c=replace(cfg,db=Path(tmp)/"research.sqlite3",source="replay",bulk_scanner=False,paper_policy_v2=False,adaptive_allocator=False,paper_entries=True,max_paper_leverage=1,strategy=strategy,slippage=cfg.slippage if slip is None else slip)
         store=Store(c)
         for sym in data:
             if sym in instruments:store.save_instrument(instruments[sym])
