@@ -1,7 +1,7 @@
 """Public-only CoinDCX adapter. No authentication or order endpoints."""
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-import time
+import time,re
 from urllib.parse import urlencode
 import httpx
 
@@ -101,10 +101,39 @@ class CoinDCX:
         r.raise_for_status()
         return normalize_candles(r.json(),end_s=now,interval_s=seconds)
 
+    def quotes(self,now=None):
+        r=self.client.get("https://public.coindcx.com/market_data/v3/current_prices/futures/rt")
+        r.raise_for_status()
+        return normalize_quotes(r.json(),int(time.time()) if now is None else now)
+
     def book(self,symbol,now=None):
         r=self.client.get("https://public.coindcx.com/market_data/v3/orderbook/"+symbol+"-futures/50")
         r.raise_for_status();x=r.json()
         return normalize_book(x,int(time.time()) if now is None else now)
+
+QUOTE_MAX_AGE=30
+
+def normalize_quotes(x,now):
+    """Public futures mark prices. Validate exchange timestamps, never synthesize prices."""
+    if not isinstance(x,dict) or not isinstance(x.get("prices"),dict):
+        raise ValueError("Invalid bulk price response")
+    snapshot_ts=int(x["ts"])//1000
+    if not now-QUOTE_MAX_AGE<=snapshot_ts<=now+5:raise ValueError("Stale bulk price snapshot")
+    rows={}
+    for symbol,item in x["prices"].items():
+        if not re.fullmatch(r"B-[A-Z0-9]+_USDT",symbol):continue
+        try:
+            ts=int(item["bmST"])//1000;mark=dec(item["mp"])
+            if not now-QUOTE_MAX_AGE<=ts<=now+5 or ts>snapshot_ts+5 or mark<=0:continue
+            # Exchange-reported 24h volume is only an activity proxy, not verified liquidity.
+            try:volume=max(D(0),dec(item.get("v",0)))
+            except (ValueError,InvalidOperation,TypeError):volume=D(0)
+            try:change=str(dec(item["pc"]))
+            except (KeyError,ValueError,InvalidOperation,TypeError):change=""
+            rows[symbol]={"mark":str(mark),"ts":ts,"volume":str(volume),"change":change}
+        except (KeyError,ValueError,TypeError,InvalidOperation,AttributeError,OverflowError):continue
+    if not rows:raise ValueError("No fresh futures mark prices")
+    return rows
 
 def normalize_book(x,now):
     ts=int(x["ts"])//1000

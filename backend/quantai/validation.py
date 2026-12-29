@@ -4,7 +4,7 @@ from .strategies import VERSIONS
 from decimal import Decimal as D
 
 def config_hash(cfg):
-    d={"source":cfg.source,"strategy":VERSIONS[cfg.strategy],"initial":str(cfg.initial_inr),"fx":str(cfg.fx_inr),"funding":str(cfg.funding_rate),"slippage":str(cfg.slippage),"symbols":cfg.symbols,"scan_limit":cfg.scan_limit,"entries":cfg.paper_entries,"poll":cfg.poll_seconds,"guardian":"v3","execution":"adaptive-tiered-paper-v1","max_paper_leverage":cfg.max_paper_leverage}
+    d={"source":cfg.source,"strategy":VERSIONS[cfg.strategy],"initial":str(cfg.initial_inr),"fx":str(cfg.fx_inr),"funding":str(cfg.funding_rate),"slippage":str(cfg.slippage),"symbols":cfg.symbols,"scan_limit":cfg.scan_limit,"entries":cfg.paper_entries,"poll":cfg.poll_seconds,"guardian":"v3","execution":"adaptive-tiered-paper-v1","max_paper_leverage":cfg.max_paper_leverage,"scanner":"bulk-v1" if cfg.bulk_scanner else "legacy","quote_poll":cfg.quote_poll_seconds,"hot_universe":cfg.hot_universe}
     return hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()
 
 def start(store,now=None):
@@ -15,6 +15,7 @@ def start(store,now=None):
         if c.execute("SELECT 1 FROM validation").fetchone():raise ValueError("Experiment already frozen; use separate database for new experiment")
         if c.execute("SELECT 1 FROM positions").fetchone():raise ValueError("Require flat portfolio at freeze")
         if store.get(c,"feed")!="connected" or now-int(store.get(c,"worker","0"))>300:raise ValueError("Fresh connected public worker required")
+        if cfg.bulk_scanner and (store.get(c,"quote_feed")!="connected" or not now-30<=int(store.get(c,"quote_received","0"))<=now+5):raise ValueError("Fresh bulk quote snapshot required")
         c.execute("INSERT INTO validation VALUES(1,?,?,?,?)",(now,config_hash(cfg),c.execute("SELECT COALESCE(MAX(id),0) FROM ledger").fetchone()[0],store.summary(c)["equity"]))
     return report(store,now)
 

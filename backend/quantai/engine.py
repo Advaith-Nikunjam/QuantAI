@@ -96,13 +96,26 @@ def modeled_liquidation(p,observed,funding):
     if mm is None or available<=mm*fx+fees:return adverse
     return None
 
-def tick(store,batches,now,*,blocked_symbols=()):
+def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False):
     cfg=store.cfg
     slip=cfg.slippage
     with store.tx() as c:
         paused=store.get(c,"paused")=="true"
         missing_open=any(p[0] not in batches for p in c.execute("SELECT symbol FROM positions"))
         feed_safe=store.get(c,"feed")=="connected" and not missing_open
+        if cfg.bulk_scanner:
+            entry_ready=set(entry_ready or ())
+            from .market import QUOTE_MAX_AGE
+            def fresh_quote(symbol):
+                return store.get(c,"quote_feed")=="connected" and c.execute("SELECT 1 FROM quotes WHERE symbol=? AND ts BETWEEN ? AND ? AND retrieved BETWEEN ? AND ?",(symbol,now-QUOTE_MAX_AGE,now+5,now-QUOTE_MAX_AGE,now+5)).fetchone() is not None
+            held={r[0] for r in c.execute("SELECT symbol FROM positions")}
+            # Partial unrelated instruments are isolated; all held instruments and the
+            # actual candidate must still have complete, fresh public observations.
+            feed_safe=(store.get(c,"feed") in ("connected","partial") and not missing_open
+                       and held.issubset(entry_ready) and all(fresh_quote(s) and now-(batches[s][-1].ts+300)<=330 for s in held)
+                       and store.get(c,"quote_feed")=="connected"
+                       and now-QUOTE_MAX_AGE<=int(store.get(c,"quote_received","0"))<=now+5
+                       and now>=int(store.get(c,"scanner_cooldown_until","0")))
         # exits always process if a fresh bar arrives; pause affects new entries only.
         for symbol,bars in batches.items():
             if len(bars)<2:continue
@@ -160,6 +173,7 @@ def tick(store,batches,now,*,blocked_symbols=()):
                     newstop=max(stop,peak*(1-distance)) if side==1 and peak>entry*D("1.008") else min(stop,peak*(1+distance)) if side==-1 and peak<entry*D(".992") else stop
                     c.execute("UPDATE positions SET mark=?,stop=?,peak=? WHERE id=?",(str(close),str(newstop),str(peak),p["id"]))
                 continue
+        if exit_only:return
         candidates=[]
         for symbol,bars in batches.items():
             if len(bars)<32 or any(b.ts-a.ts!=300 for a,b in zip(bars[-32:],bars[-31:])):continue
@@ -187,6 +201,8 @@ def tick(store,batches,now,*,blocked_symbols=()):
                 decision(c,symbol,bar.ts,"wait","Exit processed in same bar",score,key,now);continue
             if c.execute("SELECT 1 FROM positions WHERE symbol=?",(symbol,)).fetchone():
                 decision(c,symbol,bar.ts,"wait","Existing exposure",score,key,now);continue
+            if cfg.bulk_scanner and (symbol not in entry_ready or not fresh_quote(symbol)):
+                decision(c,symbol,bar.ts,"rejected","Incomplete or stale candidate quote, instrument or book",score,key,now);continue
             if not feed_safe or any(now-(bs[-1].ts+300)>900 for sym,bs in batches.items() if sym in {r[0] for r in c.execute("SELECT symbol FROM positions")}):
                 decision(c,symbol,bar.ts,"rejected","Incomplete feed or position observations",score,key,now);continue
             if paused or not cfg.paper_entries:

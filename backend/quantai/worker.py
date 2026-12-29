@@ -56,6 +56,9 @@ def cycle(cfg,store,market,now=None):
 
 def main():
     cfg=Config();store=Store(cfg);market=FixtureMarket() if cfg.source=="replay" else CoinDCX();owner=uuid.uuid4().hex
+    if cfg.bulk_scanner:
+        from .scanner import run_bulk
+        return run_bulk(cfg,store,CoinDCX(),market,owner)
     while True:
         try:
             if store.lease(owner,int(time.time()),ttl=900):cycle(cfg,store,market)

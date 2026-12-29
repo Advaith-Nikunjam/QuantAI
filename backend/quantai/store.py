@@ -11,6 +11,8 @@ class Store:
             c.executescript("""
             CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS market(symbol TEXT,frame TEXT,bars TEXT NOT NULL,retrieved INTEGER NOT NULL,PRIMARY KEY(symbol,frame));
+            CREATE TABLE IF NOT EXISTS quotes(symbol TEXT PRIMARY KEY,mark TEXT NOT NULL,ts INTEGER NOT NULL,volume TEXT NOT NULL,change TEXT NOT NULL,retrieved INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS scan_attempts(symbol TEXT PRIMARY KEY,attempted INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS instruments(symbol TEXT PRIMARY KEY,definition TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS positions(id INTEGER PRIMARY KEY AUTOINCREMENT,symbol TEXT UNIQUE,side INTEGER,qty TEXT,entry TEXT,stop TEXT,target TEXT,margin TEXT,fx TEXT,fee_rate TEXT,mark TEXT,opened INTEGER,entry_fee TEXT,peak TEXT);
             CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY,symbol TEXT,side INTEGER,qty TEXT,entry TEXT,exit TEXT,net TEXT,fees TEXT,opened INTEGER,closed INTEGER,reason TEXT);
@@ -73,8 +75,19 @@ class Store:
     def cash(c): return sum((D(x[0]) for x in c.execute("SELECT amount FROM ledger")),D(0))
     @staticmethod
     def pnl(p): return (D(p["mark"])-D(p["entry"]))*D(p["qty"])*D(p["fx"])*D(p["side"])
-    def summary(self,c):
+    def summary(self,c,*,display_quotes=False,now=None):
         ps=[dict(p) for p in c.execute("SELECT * FROM positions")]
+        if display_quotes:
+            from .market import QUOTE_MAX_AGE
+            now=int(time.time()) if now is None else now
+            for p in ps:
+                seen=self.get(c,"seen:"+p["symbol"])
+                candle_end=int(seen)+300 if seen else p["opened"]+300
+                p["mark_source"]="completed candle";p["mark_time"]=candle_end
+                if self.cfg.bulk_scanner and self.get(c,"quote_feed")=="connected":
+                    q=c.execute("SELECT * FROM quotes WHERE symbol=?",(p["symbol"],)).fetchone()
+                    if q and max(now-QUOTE_MAX_AGE,candle_end)<=q["ts"]<=now+5 and now-QUOTE_MAX_AGE<=q["retrieved"]<=now+5:
+                        p["mark"]=q["mark"];p["mark_source"]="public mark price";p["mark_time"]=q["ts"]
         cash=self.cash(c);margin=sum((D(p["margin"]) for p in ps),D(0))
         unreal=sum((self.pnl(p) for p in ps),D(0)); realized=sum((D(r[0]) for r in c.execute("SELECT net FROM trades")),D(0))
         eq=cash+unreal
@@ -106,11 +119,26 @@ class Store:
         return known
     def save_instrument(self,spec):
         with self.tx() as c:c.execute("INSERT INTO instruments VALUES(?,?) ON CONFLICT(symbol) DO UPDATE SET definition=excluded.definition",(spec.symbol,json.dumps(spec.json())))
+    def save_quotes(self,quotes,now):
+        """Replace the operational quote snapshot atomically; never alter candle archive."""
+        with self.tx() as c:
+            if int(self.get(c,"quote_received","0"))>now:return
+            c.execute("DELETE FROM quotes")
+            c.executemany("INSERT INTO quotes VALUES(?,?,?,?,?,?)",((symbol,q["mark"],q["ts"],q["volume"],q["change"],now) for symbol,q in quotes.items()))
+            self.set(c,"quote_feed","connected");self.set(c,"quote_received",now);self.set(c,"quote_count",len(quotes));self.set(c,"quote_error","")
     def snapshot(self):
         with self.tx() as c:
-            ret=self.summary(c)
-            state={k:self.get(c,k) for k in ["source","feed","paused","worker","last_error","last_cycle","universe_count","scan_count"]}
+            now=int(time.time())
+            ret=self.summary(c,display_quotes=True,now=now)
+            state={k:self.get(c,k) for k in ["source","feed","paused","worker","last_error","last_cycle","universe_count","scan_count","quote_feed","quote_received","quote_count","quote_error","hot_count","revision_quarantine_count","scanner_cooldown_until"]}
             ret.update(state)
+            ret["bulk_scanner"]=self.cfg.bulk_scanner
+            ret["quote_poll_seconds"]=self.cfg.quote_poll_seconds
+            ret["candle_poll_seconds"]=self.cfg.poll_seconds
+            ret["quotes"]=[]
+            if self.cfg.bulk_scanner and self.get(c,"quote_feed")=="connected":
+                from .market import QUOTE_MAX_AGE
+                ret["quotes"]=[dict(r) for r in c.execute("SELECT * FROM quotes WHERE ts BETWEEN ? AND ? AND retrieved BETWEEN ? AND ?",(now-QUOTE_MAX_AGE,now+5,now-QUOTE_MAX_AGE,now+5))]
             ret["mode"]="paper";ret["phase"]="research";ret["entry_enabled"]=self.cfg.paper_entries
             ret["strategy"]=self.cfg.strategy
             ret["max_paper_leverage"]=self.cfg.max_paper_leverage
@@ -127,8 +155,8 @@ class Store:
             ret["equity_history"]=[dict(r) for r in c.execute("SELECT * FROM equity ORDER BY ts DESC LIMIT 120")][::-1]
             for p in ret["positions"]:p["last_mark_bar"]=self.get(c,"seen:"+p["symbol"])
             ret["market"]=[]
-            for m in c.execute("SELECT * FROM market WHERE frame='5m'"):
-                xs=json.loads(m["bars"]);ret["market"].append({"symbol":m["symbol"],"price":xs[-1]["close"],"ts":xs[-1]["ts"],"retrieved":m["retrieved"],"change":str((D(xs[-1]["close"])/D(xs[0]["open"])-1)*100)})
+            for m in c.execute("SELECT symbol,retrieved,json_extract(bars,'$[#-1].close') AS close,json_extract(bars,'$[#-1].ts') AS ts,json_extract(bars,'$[0].open') AS first FROM market WHERE frame='5m'"):
+                if m["first"] and m["close"]:ret["market"].append({"symbol":m["symbol"],"price":m["close"],"ts":m["ts"],"retrieved":m["retrieved"],"change":str((D(m["close"])/D(m["first"])-1)*100)})
             return ret
     def bars(self,symbol,frame):
         with self.tx() as c:
