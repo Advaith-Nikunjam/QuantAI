@@ -62,15 +62,26 @@ function renderActiveTrades(){
  const positions=state?.positions||[],pos=selectedOpenPosition();
  $('activeCount').textContent=positions.length+' OPEN';
  $('activeSnapshotStatus').textContent=stateFetchedAt?'Portfolio updated '+time(stateFetchedAt):'Waiting for portfolio data';
- $('activePositionList').innerHTML=positions.length?positions.map(p=>'<button type="button" class="active-position-card '+(p.symbol===activeSymbol?'selected':'')+'" data-position-symbol="'+escape(p.symbol)+'" aria-pressed="'+(p.symbol===activeSymbol)+'"><span class="position-pair"><b>'+escape(pair(p.symbol))+'</b><span><span class="direction '+(Number(p.side)>0?'green':'red')+'">'+(Number(p.side)>0?'LONG':'SHORT')+'</span> · '+escape(p.leverage||1)+'x paper</span></span><span class="position-pnl"><b class="'+pnlClass(p.pnl)+'">'+escape(pnlLabel(p.pnl))+'</b><small>Unrealized P&L</small></span></button>').join(''):'<p class="empty">'+(state?'No open paper positions. New positions will appear here automatically.':'Waiting for portfolio data.')+'</p>';
+ $('activePositionList').innerHTML=positions.length?positions.map(p=>'<button type="button" class="active-position-card '+(p.symbol===activeSymbol?'selected':'')+'" data-position-symbol="'+escape(p.symbol)+'" aria-pressed="'+(p.symbol===activeSymbol)+'"><span class="position-pair"><b>'+escape(pair(p.symbol))+'</b><span><span class="direction '+(Number(p.side)>0?'green':'red')+'">'+(Number(p.side)>0?'LONG':'SHORT')+'</span> · '+escape(p.leverage||1)+'x paper</span><span>Margin '+escape(money(p.margin))+'</span></span><span class="position-pnl"><b class="'+pnlClass(p.pnl)+'">'+escape(pnlLabel(p.pnl))+'</b><small>Unrealized P&L</small></span></button>').join(''):'<p class="empty">'+(state?'No open paper positions. New positions will appear here automatically.':'Waiting for portfolio data.')+'</p>';
  $('activePositionList').querySelectorAll('[data-position-symbol]').forEach(b=>b.onclick=()=>selectChartSymbol(b.dataset.positionSymbol));
- $('positionLevels').hidden=!pos;$('selectedPositionDetails').hidden=!pos;
+ $('positionLevels').hidden=!pos;$('positionProjection').hidden=!pos;$('setupPanel').hidden=!pos;$('selectedPositionDetails').hidden=!pos;
  if(pos){
    $('levelEntry').textContent=price(pos.entry);$('levelStop').textContent=price(pos.stop);$('levelTarget').textContent=price(pos.target);
+   $('tradeMargin').textContent=money(pos.margin);$('tradeLeverage').textContent=(pos.leverage||1)+'x';
+   const outcome=pos.outcome_projection;
+   for(const [id,key] of [['tradeTP','tp_net_inr'],['tradeSL','sl_net_inr']]){
+     const value=outcome?.[key];$(id).textContent=value==null?'—':pnlLabel(value);$(id).className=value==null?'':pnlClass(value);
+   }
+   $('projectionNote').textContent=outcome?'At the displayed levels, including modeled slippage, both fees and funding accrued so far. Actual paper exits may differ.':'Modeled outcome data unavailable.';
+   const setup=pos.entry_setup;
+   $('setupTitle').textContent=setup?.status==='verified'?setup.label:'Entry setup';
+   $('setupExplanation').textContent=setup?.status==='verified'?setup.explanation:(setup?.reason||'Recorded entry setup unavailable.');
+   $('setupLegend').textContent=setup?.status==='verified'?[setup.range?'Range boundaries':null,...(setup.series||[]).map(s=>s.label),setup.momentum?'6-bar momentum':null,'Signal candle (circle)','Entry fill (square)'].filter(Boolean).join(' · '):'';
+   $('setupStatus').textContent=setup?.status==='verified'?'Archived signal · '+time(setup.signal_ts+300):'No unverified pattern drawn.';
    const fields=[['Side & leverage',(pos.side>0?'LONG':'SHORT')+' · '+(pos.leverage||1)+'x paper'],['Mark',price(pos.mark)],['Quantity',String(pos.qty)],['Entry notional',money(Number(pos.qty)*Number(pos.entry)*Number(pos.fx))],['Margin reserved',money(pos.margin)],['Modeled entry fee',money(pos.entry_fee)],['Entry',price(pos.entry)],['Stop loss',price(pos.stop)],['Target',price(pos.target)],['Unrealized P&L',pnlLabel(pos.pnl),pnlClass(pos.pnl)],['Entry candle',time(pos.opened)],['Mark observed',time(pos.mark_time||pos.last_mark_bar)]];
    const entry=(state.orders||[]).find(o=>o.symbol===pos.symbol&&o.state==='paper_open'&&Number(o.bar)===Number(pos.opened));
    const source=pos.mark_source||'completed candle';
-   $('selectedPositionDetails').innerHTML='<h2>'+escape(pair(pos.symbol))+' position details</h2><p class="position-mark-note">Mark source: '+escape(source)+'</p><div class="position-detail-grid">'+fields.map(([k,v,c])=>'<div><span>'+escape(k)+'</span><b class="'+(c||'')+'">'+escape(v)+'</b></div>').join('')+'</div>'+(entry?'<div class="position-evidence"><b>Entry decision</b><p>'+escape(entry.reason)+'</p><small>Recorded '+escape(time(entry.ts))+'</small></div>':'');
+   $('selectedPositionDetails').innerHTML='<h2>'+escape(pair(pos.symbol))+' position details</h2><p class="position-mark-note">Mark source: '+escape(source)+'</p><div class="position-detail-grid">'+fields.map(([k,v,c])=>'<div><span>'+escape(k)+'</span><b class="'+(c||'')+'">'+escape(v)+'</b></div>').join('')+'</div>'+(entry||setup?.decision_reason?'<div class="position-evidence"><b>Entry decision</b><p>'+escape(entry?.reason||setup.decision_reason)+'</p>'+(entry?'<small>Recorded '+escape(time(entry.ts))+'</small>':'')+'</div>':'');
  }
  $('activeOrderTable').innerHTML=table(state?.orders||[],[['Pair',d=>pair(d.symbol)],['State',d=>d.state],['Reason',d=>d.reason],['Time',d=>time(d.ts)]]);
 }
@@ -89,12 +100,42 @@ function aggregate(xs,minutes){if(minutes===5)return xs;let interval=minutes*60,
 async function loadChart(){if(!['overview','terminal','positions'].includes(currPage)||!$('symbol').value)return;let sym=$('symbol').value, f=frame,key=sym+'|'+f+'|'+(state?.market?.find(m=>m.symbol===sym)?.retrieved||'none');if(chartSymbol!==sym||chartFrame!==f){bars=[];annotation=null;lastChartKey='';chartSymbol='';chartFrame='';showPrice();drawCandles()}if(key===lastChartKey){showPrice();drawCandles();return}try{let r=await api('/api/candles/'+encodeURIComponent(sym)+'?frame=5m');if(sym!==$('symbol').value||f!==frame)return;bars=aggregate(r.data,f==='5m'?5:f==='15m'?15:60);$('chartSource').textContent=(r.source==='replay'?'Offline fixture':'CoinDCX public candles')+(r.retrieved?' · received '+time(r.retrieved):' · no data');$('chartRange').textContent=f+' interval';lastChartKey=key;chartSymbol=sym;chartFrame=f;showPrice();drawCandles();try{let a=await api('/api/annotations/'+encodeURIComponent(sym));if(sym!==$('symbol').value||f!==frame)return;annotation=a;$('patternInfo').textContent=a.regime?'5m '+a.regime.replaceAll('_',' ')+' · '+(a.historical_analogs?.length||0)+' historical analogs':'No qualified pattern';drawCandles()}catch(e){annotation=null;$('patternInfo').textContent='Annotations unavailable'}}catch(e){if(sym!==$('symbol').value||f!==frame)return;bars=[];chartSymbol='';chartFrame='';annotation=null;$('patternInfo').textContent='Annotations unavailable';;lastChartKey='';showPrice();drawCandles()}}
 function canvas(id){let a=$(id),r=a.getBoundingClientRect();if(!r.width||!r.height)return;let dpi=devicePixelRatio||1;a.width=r.width*dpi;a.height=r.height*dpi;let ctx=a.getContext('2d');ctx.scale(dpi,dpi);return{ctx,w:r.width,h:r.height}}
 function line(ctx,x,y,x2,y2,color,dash=[]){ctx.beginPath();ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
-function positionPlotLevels(p){return p?[[+p.entry,'Entry','#d2d8e4'],[+p.stop,'Stop','#fa7d8f'],[+p.target,'Target','#55dab0']].filter(([v])=>Number.isFinite(v)&&v>0):[]}
-function drawCandles(){let s=canvas('candleChart');if(!s)return;let{ctx,w,h}=s;ctx.font='12px system-ui';ctx.fillStyle='#94a4bb';if(!bars.length){ctx.textAlign='center';ctx.fillText('No market data available',w/2,h/2);return}
- let data=bars.slice(-80),pos=state?.positions?.find(p=>p.symbol===$('symbol').value),posLevels=positionPlotLevels(pos),include=currPage==='positions'&&levels?posLevels.map(v=>v[0]):[],hi=Math.max(...data.map(c=>+c.high),...include),lo=Math.min(...data.map(c=>+c.low),...include),range=Math.max(hi-lo,hi*.001);lo-=range*.08;hi+=range*.08;let p=15,right=78,top=35,bottom=22,ph=h-top-bottom-(volume?45:0),pw=w-p-right;let y=v=>top+(hi-v)/(hi-lo)*ph,x=i=>p+(i+.5)*pw/data.length;
+function positionPlotLevels(p){return p?[[+p.entry,'Entry','#d2d8e4'],[+p.stop,'SL','#fa7d8f'],[+p.target,'TP','#55dab0']].filter(([v])=>Number.isFinite(v)&&v>0):[]}
+function visibleEntrySetup(pos,f,data,enabled,active){
+ const s=pos?.entry_setup;
+ return active&&enabled&&f==='5m'&&s?.status==='verified'&&data.some(d=>Number(d.ts)===Number(s.signal_ts))?s:null;
+}
+function drawEntrySetup(ctx,s,data,x,y,p,pw,pos){
+ const index=t=>data.findIndex(d=>Number(d.ts)===Number(t));
+ const signalIndex=index(s.signal_ts),signalX=x(signalIndex),signalY=y(+s.signal_close);
+ if(s.range){
+   const from=index(s.range.start),left=Math.max(p,from<0?p:x(from)-pw/data.length/2);
+   for(const [val,label] of [[s.range.high,'Setup high'],[s.range.low,'Setup low']]){
+     line(ctx,left,y(+val),signalX,y(+val),'#7dbbff',[4,4]);
+     ctx.fillStyle='#9fcbff';ctx.font='10px system-ui';ctx.fillText(label,left+3,y(+val)-4);
+   }
+ }
+ (s.series||[]).forEach((serie,n)=>{
+   const color=n===0?'#f2c66d':'#aa9cff';let last=null;
+   for(const pt of serie.points){const i=index(pt.ts);if(i<0){last=null;continue}if(last)line(ctx,last[0],last[1],x(i),y(+pt.value),color);last=[x(i),y(+pt.value)];}
+ });
+ if(s.momentum){const i=index(s.momentum.start_ts);if(i>=0)line(ctx,x(i),y(+s.momentum.start_close),signalX,signalY,'#f2c66d',[3,3]);}
+ ctx.beginPath();ctx.arc(signalX,signalY,4,0,Math.PI*2);ctx.strokeStyle='#7dbbff';ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=1;
+ ctx.fillStyle='#9fcbff';ctx.font='bold 10px system-ui';ctx.fillText('Signal',Math.min(signalX+7,p+pw-38),signalY-8);
+ const fillIndex=index(s.entry_bar);
+ if(fillIndex>=0){const xx=x(fillIndex),yy=y(+pos.entry);ctx.fillStyle='#d2d8e4';ctx.fillRect(xx-3,yy-3,6,6);}
+
+}
+function drawCandles(){let s=canvas('candleChart');if(!s)return;let{ctx,w,h}=s;ctx.font='12px system-ui';ctx.fillStyle='#94a4bb';if(!bars.length){ctx.textAlign='center';ctx.fillText('No market data available',w/2,h/2);if(currPage==='positions'&&selectedOpenPosition()?.entry_setup?.status==='verified')$('setupStatus').textContent='Waiting for chart candles to draw recorded setup.';return}
+ let data=bars.slice(-80),pos=state?.positions?.find(p=>p.symbol===$('symbol').value),posLevels=positionPlotLevels(pos),setup=visibleEntrySetup(pos,frame,data,levels,currPage==='positions'),include=currPage==='positions'&&levels?posLevels.map(v=>v[0]):[];
+ if(currPage==='positions'&&pos?.entry_setup?.status==='verified')$('setupStatus').textContent=setup?'Archived signal · '+time(setup.signal_ts+300):!levels?'Enable Levels to draw the recorded setup.':frame!=='5m'?'Switch to 5m for the original entry drawings.':'Recorded signal is outside the visible candle window.';
+ if(setup){include.push(+setup.signal_close);if(setup.range)include.push(+setup.range.high,+setup.range.low);for(const serie of setup.series||[])for(const pt of serie.points)if(data.some(d=>Number(d.ts)===Number(pt.ts)))include.push(+pt.value)}
+ let hi=Math.max(...data.map(c=>+c.high),...include),lo=Math.min(...data.map(c=>+c.low),...include),range=Math.max(hi-lo,hi*.001);lo-=range*.08;hi+=range*.08;let p=15,right=78,top=35,bottom=22,ph=h-top-bottom-(volume?45:0),pw=w-p-right;let y=v=>top+(hi-v)/(hi-lo)*ph,x=i=>p+(i+.5)*pw/data.length;
  for(let i=0;i<=5;i++){let v=hi-(hi-lo)*i/5;line(ctx,p,y(v),w-right,y(v),'#293240');ctx.fillStyle='#8793a8';ctx.font='10px system-ui';ctx.fillText(v.toPrecision(5),w-right+6,y(v)+3)}
+ if(setup?.range){const start=data.findIndex(d=>Number(d.ts)===Number(setup.range.start)),end=data.findIndex(d=>Number(d.ts)===Number(setup.signal_ts)),left=start<0?p:Math.max(p,x(start)-pw/data.length/2);ctx.fillStyle='rgba(125,187,255,.07)';ctx.fillRect(left,y(+setup.range.high),Math.max(0,x(end)-left),y(+setup.range.low)-y(+setup.range.high))}
  const mv=Math.max(...data.map(d=>+d.volume),1);data.forEach((d,i)=>{let col=+d.close>=+d.open?'#55dab0':'#fa7d8f',xx=x(i);line(ctx,xx,y(d.high),xx,y(d.low),col);ctx.fillStyle=col;ctx.fillRect(xx-Math.max(1,pw/data.length*.3),y(Math.max(+d.open,+d.close)),Math.max(2,pw/data.length*.6),Math.max(1,Math.abs(y(d.open)-y(d.close))));if(volume){ctx.globalAlpha=.35;let vh=+d.volume/mv*38;ctx.fillRect(xx-Math.max(1,pw/data.length*.3),h-bottom-vh,Math.max(2,pw/data.length*.6),vh);ctx.globalAlpha=1}if(i%Math.ceil(data.length/5)===0){ctx.fillStyle='#8793a8';ctx.font='10px system-ui';ctx.fillText(new Date(d.ts*1000).toISOString().slice(11,16),xx-7,h-6)}})
- if(levels && data.length>=20){let ref=data.slice(-21,-1);let hi2=Math.max(...ref.map(d=>+d.high)),lo2=Math.min(...ref.map(d=>+d.low));for(let [v,l] of [[hi2,'Prior range high'],[lo2,'Prior range low']]){line(ctx,x(data.length-ref.length-1),y(v),w-right,y(v),'#7dbbff',[4,4]);ctx.fillStyle='#9fcbff';ctx.font='10px system-ui';ctx.fillText(l,p+5,y(v)-5)}}if(levels){const visible=posLevels.filter(([v])=>v>=lo&&v<=hi).sort((a,b)=>y(a[0])-y(b[0]));let labels=visible.map(([v])=>y(v)-3);for(let i=1;i<labels.length;i++)labels[i]=Math.max(labels[i],labels[i-1]+13);if(labels.length&&labels.at(-1)>top+ph-2){const offset=labels.at(-1)-(top+ph-2);labels=labels.map(t=>t-offset)}visible.forEach(([v,l,c],i)=>{line(ctx,p,y(v),w-right,y(v),c,[6,3]);ctx.font='10px system-ui';ctx.fillStyle='#10151e';const labelWidth=ctx.measureText(l).width+8;ctx.fillRect(w-right-labelWidth-4,labels[i]-10,labelWidth,13);ctx.fillStyle=c;ctx.fillText(l,w-right-labelWidth,labels[i])})}}
+ if(setup)drawEntrySetup(ctx,setup,data,x,y,p,pw,pos);
+ if(levels && data.length>=20 && currPage!=='positions'){let ref=data.slice(-21,-1);let hi2=Math.max(...ref.map(d=>+d.high)),lo2=Math.min(...ref.map(d=>+d.low));for(let [v,l] of [[hi2,'Prior range high'],[lo2,'Prior range low']]){line(ctx,x(data.length-ref.length-1),y(v),w-right,y(v),'#7dbbff',[4,4]);ctx.fillStyle='#9fcbff';ctx.font='10px system-ui';ctx.fillText(l,p+5,y(v)-5)}}if(levels){const visible=posLevels.filter(([v])=>v>=lo&&v<=hi).sort((a,b)=>y(a[0])-y(b[0]));let labels=visible.map(([v])=>y(v)-3);for(let i=1;i<labels.length;i++)labels[i]=Math.max(labels[i],labels[i-1]+13);if(labels.length&&labels.at(-1)>top+ph-2){const offset=labels.at(-1)-(top+ph-2);labels=labels.map(t=>t-offset)}visible.forEach(([v,l,c],i)=>{line(ctx,p,y(v),w-right,y(v),c,[6,3]);ctx.font='10px system-ui';ctx.fillStyle='#10151e';const labelWidth=ctx.measureText(l).width+8;ctx.fillRect(w-right-labelWidth-4,labels[i]-10,labelWidth,13);ctx.fillStyle=c;ctx.fillText(l,w-right-labelWidth,labels[i])})}}
 function drawEquity(){let c=canvas('equityChart');if(!c)return;let{ctx,w,h}=c,pts=state?.equity_history||[];ctx.fillStyle='#8793a8';ctx.font='12px system-ui';if(pts.length<2){ctx.textAlign='center';ctx.fillText('Waiting for portfolio snapshots',w/2,h/2);return}let a=pts.map(p=>+p.value),lo=Math.min(...a),hi=Math.max(...a),r=Math.max(hi-lo,1),x=i=>16+i*(w-88)/(pts.length-1),y=v=>h-20-(v-lo)/r*(h-45);ctx.beginPath();a.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#55dab0';ctx.lineWidth=2;ctx.stroke();ctx.fillText(money(hi),w-70,18);ctx.fillText(money(lo),w-70,h-20)}
 function panel(h,body){return '<article class="panel detail-panel"><h2>'+escape(h)+'</h2>'+body+'</article>'}
 function renderDetails(){let s=$('details');if(currPage==='settings'){s.innerHTML=panel('Access and execution','<div class="setting"><div><b>Server token</b><small>Only needed if configured on your server. Held in this browser tab’s session storage.</small></div><input type="password" id="token" autocomplete="off" placeholder="Enter server token"></div><button class="primary" id="saveToken">Connect</button><p>Paper execution only. No exchange credential entry or live trading toggle is available in this build.</p>');$('saveToken').onclick=()=>{token=$('token').value;sessionStorage.setItem('quantai_token',token);refresh();toast('Connecting to server')};return}
@@ -130,7 +171,7 @@ function navigate(p){
  $('dashboard').hidden=!chartPage;$('details').hidden=chartPage;
  document.querySelectorAll('.stats-grid,.lower-grid,.bottom-grid').forEach(x=>x.hidden=p!=='overview');
  $('activeWorkspace').hidden=!active;$('activeTradeDetails').hidden=!active;$('marketPanel').hidden=active;
- $('tradingGrid').classList.toggle('active-trade-grid',active);$('positionLevels').hidden=!active;
+ $('tradingGrid').classList.toggle('active-trade-grid',active);$('positionLevels').hidden=!active;$('positionProjection').hidden=!active;$('setupPanel').hidden=!active;
  if(!chartPage){renderDetails();loadExtra();return}
  syncSymbolPicker();if(active)renderActiveTrades();else $('positionLevels').hidden=true;
  showPrice();loadChart();requestAnimationFrame(()=>{drawCandles();drawEquity()});

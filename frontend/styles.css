@@ -92,3 +92,13 @@ button.chip.active-shortcut{border:1px solid #384a40;padding:5px 9px;background:
  .position-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .active-trade-grid .chart-panel.expanded .chart-area{height:auto;flex:1 0 200px}
 }
+.position-projection{border-top:1px solid var(--border);background:#151b24;padding:10px 12px}
+.projection-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.projection-grid>div{display:grid;gap:5px;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:7px;background:#181f29}
+.projection-grid span{font-size:11px;color:var(--muted);line-height:1.3}
+.projection-grid b{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.position-projection p,.entry-setup-panel p,.setup-legend{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 0 0}
+.entry-setup-panel{border-top:1px solid var(--border);padding:12px}
+.entry-setup-panel h3{margin:0;color:#9fcbff;font-size:14px}
+.setup-legend{color:#9fcbff}
+@media(max-width:760px){.projection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.position-projection{padding:9px}.projection-grid b{font-size:16px}.projection-grid>div{padding:8px}}

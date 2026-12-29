@@ -153,7 +153,11 @@ class Store:
             ret["strategy_signals"]=[dict(r) for r in c.execute("SELECT * FROM strategy_signals ORDER BY bar DESC,symbol,strategy LIMIT 120")]
             ret["decisions"]=[dict(r) for r in c.execute("SELECT * FROM decisions ORDER BY id DESC LIMIT 80")]
             ret["equity_history"]=[dict(r) for r in c.execute("SELECT * FROM equity ORDER BY ts DESC LIMIT 120")][::-1]
-            for p in ret["positions"]:p["last_mark_bar"]=self.get(c,"seen:"+p["symbol"])
+            from .position_view import projection, entry_setup
+            for p in ret["positions"]:
+                p["last_mark_bar"]=self.get(c,"seen:"+p["symbol"])
+                p["outcome_projection"]=projection(c,p,self.cfg.slippage)
+                p["entry_setup"]=entry_setup(c,p)
             ret["market"]=[]
             for m in c.execute("SELECT symbol,retrieved,json_extract(bars,'$[#-1].close') AS close,json_extract(bars,'$[#-1].ts') AS ts,json_extract(bars,'$[0].open') AS first FROM market WHERE frame='5m'"):
                 if m["first"] and m["close"]:ret["market"].append({"symbol":m["symbol"],"price":m["close"],"ts":m["ts"],"retrieved":m["retrieved"],"change":str((D(m["close"])/D(m["first"])-1)*100)})
