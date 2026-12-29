@@ -31,13 +31,14 @@ class Store:
             CREATE TABLE IF NOT EXISTS worker_lease(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires INTEGER);
             CREATE INDEX IF NOT EXISTS archive_by_time ON archive(frame,bar_ts);
             CREATE INDEX IF NOT EXISTS ledger_by_time ON ledger(ts);
+            CREATE INDEX IF NOT EXISTS decisions_by_time ON decisions(ts);
             CREATE TABLE IF NOT EXISTS equity(ts INTEGER PRIMARY KEY,value TEXT NOT NULL);
             """)
             # executescript may end the transaction; serialize idempotent schema migrations.
             if not c.in_transaction:c.execute("BEGIN IMMEDIATE")
             for table,columns in {
-                "positions": (("leverage","INTEGER NOT NULL DEFAULT 1"),("maintenance_tiers","TEXT NOT NULL DEFAULT '[]'"),("liquidation_fee","TEXT NOT NULL DEFAULT '0'")),
-                "trades": (("leverage","INTEGER NOT NULL DEFAULT 1"),("margin","TEXT")),
+                "positions": (("leverage","INTEGER NOT NULL DEFAULT 1"),("maintenance_tiers","TEXT NOT NULL DEFAULT '[]'"),("liquidation_fee","TEXT NOT NULL DEFAULT '0'"),("hold_policy","TEXT NOT NULL DEFAULT 'fixed-30m'")),
+                "trades": (("leverage","INTEGER NOT NULL DEFAULT 1"),("margin","TEXT"),("hold_policy","TEXT NOT NULL DEFAULT 'fixed-30m'")),
             }.items():
                 present={r[1] for r in c.execute("PRAGMA table_info("+table+")")}
                 for name,definition in columns:
@@ -130,7 +131,7 @@ class Store:
         with self.tx() as c:
             now=int(time.time())
             ret=self.summary(c,display_quotes=True,now=now)
-            state={k:self.get(c,k) for k in ["source","feed","paused","worker","last_error","last_cycle","universe_count","scan_count","quote_feed","quote_received","quote_count","quote_error","hot_count","revision_quarantine_count","scanner_cooldown_until"]}
+            state={k:self.get(c,k) for k in ["source","feed","paused","worker","last_error","last_cycle","universe_count","scan_count","quote_feed","quote_received","quote_count","quote_error","hot_count","revision_quarantine_count","scanner_cooldown_until","scan_fresh","scan_stale","scan_ready","scan_duration","scan_skipped"]}
             ret.update(state)
             ret["bulk_scanner"]=self.cfg.bulk_scanner
             ret["quote_poll_seconds"]=self.cfg.quote_poll_seconds
@@ -142,6 +143,14 @@ class Store:
             ret["mode"]="paper";ret["phase"]="research";ret["entry_enabled"]=self.cfg.paper_entries
             ret["strategy"]=self.cfg.strategy
             ret["max_paper_leverage"]=self.cfg.max_paper_leverage
+            from .engine import MAX_EXPOSURE,SLOT_MARGIN,PARALLEL_SLOTS
+            equity=D(ret["equity"])
+            ret["paper_policy_v2"]=self.cfg.paper_policy_v2
+            ret["paper_limits"]={"max_positions":PARALLEL_SLOTS if self.cfg.paper_policy_v2 else None,
+                                 "total_margin_cap":str(equity*MAX_EXPOSURE),
+                                 "remaining_margin_budget":str(max(D(0),min(D(ret["free"]),equity*MAX_EXPOSURE-D(ret["margin"])))),
+                                 "per_position_margin_target":str(equity*SLOT_MARGIN) if self.cfg.paper_policy_v2 else None}
+            ret["recent_rejections"]=[{"reason":r[0],"count":r[1]} for r in c.execute("SELECT reason,COUNT(*) FROM decisions WHERE ts>=? AND state='rejected' GROUP BY reason ORDER BY COUNT(*) DESC LIMIT 8",(now-1800,))]
             ret["leverage_model"]="adaptive-tiered-paper-v1" if self.cfg.max_paper_leverage>1 else "unleveraged-paper"
             ret["funding_assumption"]=str(self.cfg.funding_rate) if self.cfg.funding_rate is not None else None
             ret["fx_assumption"]=str(self.cfg.fx_inr)

@@ -12,7 +12,7 @@ from .strategies import VERSIONS,features
 def manifest(data,source,cfg):
     items={s:[b.json() for b in bars] for s,bars in sorted(data.items())}
     digest=hashlib.sha256(json.dumps(items,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-    return {"sha256":digest,"source":source,"counts":{s:len(b) for s,b in items.items()},"range":{s:[b[0]["ts"],b[-1]["ts"]] for s,b in items.items() if b},"strategy_versions":VERSIONS,"initial_inr":str(cfg.initial_inr),"fx":str(cfg.fx_inr),"slippage":str(cfg.slippage),"funding_8h":str(cfg.funding_rate) if cfg.funding_rate is not None else None,"paper_leverage":1,"method":"retrospective unleveraged completed-candle replay; not prospective or exchange fills"}
+    return {"sha256":digest,"source":source,"counts":{s:len(b) for s,b in items.items()},"range":{s:[b[0]["ts"],b[-1]["ts"]] for s,b in items.items() if b},"strategy_versions":VERSIONS,"initial_inr":str(cfg.initial_inr),"fx":str(cfg.fx_inr),"slippage":str(cfg.slippage),"funding_8h":str(cfg.funding_rate) if cfg.funding_rate is not None else None,"paper_leverage":1,"paper_policy":"fixed-30m benchmark","method":"retrospective unleveraged completed-candle replay; not prospective or exchange fills"}
 
 def metrics(s):
     pnl=[float(t["net"]) for t in s["trades"]];wins=[p for p in pnl if p>0];losses=[p for p in pnl if p<0];initial=float(s["initial"])
@@ -24,7 +24,7 @@ def run_replay(cfg,data,instruments, *, strategy="baseline", start=None,end=None
     if not data or not any(len(v)>=32 for v in data.values()):raise ValueError("Insufficient history")
     if cfg.fx_inr<=0:raise ValueError("Explicit modeled FX required")
     with tempfile.TemporaryDirectory() as tmp:
-        c=replace(cfg,db=Path(tmp)/"research.sqlite3",source="replay",bulk_scanner=False,paper_entries=True,max_paper_leverage=1,strategy=strategy,slippage=cfg.slippage if slip is None else slip)
+        c=replace(cfg,db=Path(tmp)/"research.sqlite3",source="replay",bulk_scanner=False,paper_policy_v2=False,paper_entries=True,max_paper_leverage=1,strategy=strategy,slippage=cfg.slippage if slip is None else slip)
         store=Store(c)
         for sym in data:
             if sym in instruments:store.save_instrument(instruments[sym])

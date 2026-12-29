@@ -102,3 +102,13 @@ button.chip.active-shortcut{border:1px solid #384a40;padding:5px 9px;background:
 .entry-setup-panel h3{margin:0;color:#9fcbff;font-size:14px}
 .setup-legend{color:#9fcbff}
 @media(max-width:760px){.projection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.position-projection{padding:9px}.projection-grid b{font-size:16px}.projection-grid>div{padding:8px}}
+.closed-trade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+.closed-trade-card{padding:12px;border:1px solid var(--border);border-radius:9px;background:#151b24;min-width:0}
+.closed-trade-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.closed-trade-heading>div{display:grid;gap:5px;min-width:0}
+.closed-trade-heading b{font-size:16px;overflow-wrap:anywhere}
+.closed-trade-heading small,.closed-reason span{color:var(--muted);font-size:11px}
+.closed-trade-result{text-align:right}
+.closed-reason{padding:9px 10px;background:#1b222d;border-radius:6px;display:grid;gap:5px;margin-bottom:10px}
+.closed-reason b{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+@media(max-width:760px){.closed-trade-card{padding:10px}.closed-trade-grid{grid-template-columns:minmax(0,1fr)}}

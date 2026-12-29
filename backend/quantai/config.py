@@ -16,6 +16,7 @@ class Config:
     slippage: Decimal = field(default_factory=lambda: Decimal(os.getenv("QUANTAI_RESEARCH_SLIPPAGE", ".0007")))
     funding_rate: Decimal | None = field(default_factory=lambda: Decimal(os.environ["QUANTAI_RESEARCH_FUNDING_8H"]) if os.getenv("QUANTAI_RESEARCH_FUNDING_8H") else None)
     max_paper_leverage: int = field(default_factory=lambda: int(os.getenv("QUANTAI_PAPER_MAX_LEVERAGE", "1")))
+    paper_policy_v2: bool = field(default_factory=lambda: os.getenv("QUANTAI_PAPER_POLICY_V2", "false").lower()=="true")
     bulk_scanner: bool = field(default_factory=lambda: os.getenv("QUANTAI_BULK_SCANNER", "false").lower()=="true")
     quote_poll_seconds: int = field(default_factory=lambda: int(os.getenv("QUANTAI_QUOTE_POLL_SECONDS", "10")))
     hot_universe: int = field(default_factory=lambda: int(os.getenv("QUANTAI_HOT_UNIVERSE", "30")))
