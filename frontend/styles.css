@@ -41,3 +41,54 @@
  .chart-panel.expanded .chart-area{min-height:180px}
 }
 @media(max-width:540px){.watchlist{grid-template-columns:minmax(0,1fr)}}
+
+/* Active trades: the existing chart, filtered to held symbols, with a compact
+   position switcher and actual ledger/mark details. */
+.active-shortcut{border:0;background:none;color:var(--muted);font:inherit;text-align:left;padding:0;cursor:pointer}
+.stat-foot.active-shortcut{font-size:11px;line-height:1.4;color:#9fb3ce}
+.stat-foot.active-shortcut.has-positions{color:var(--accent);font-weight:650}
+.active-shortcut:hover{color:var(--accent)}
+button.chip.active-shortcut{border:1px solid #384a40;padding:5px 9px;background:#1c2a24;color:var(--accent);border-radius:5px;font-size:10px;font-weight:700}
+.active-workspace{display:grid;gap:12px;margin-bottom:12px;min-width:0}
+.active-list-header.panel-header{height:auto;min-height:58px;padding:12px 16px;align-items:center}
+.active-list-header h2{display:flex;align-items:center;gap:9px}
+.active-list-header h2 .chip{white-space:nowrap;color:var(--accent);font-size:10px}
+.active-position-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;padding:0 12px 12px}
+.active-position-card{min-width:0;border:1px solid var(--border);border-radius:8px;background:#171e28;padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.active-position-card:hover,.active-position-card.selected{border-color:#61834d;background:#1b2a24}
+.active-position-card.selected{box-shadow:inset 3px 0 0 var(--accent)}
+.position-pair,.position-pnl{display:grid;gap:5px;min-width:0}
+.position-pair b,.position-pnl b,.position-detail-grid b{overflow-wrap:anywhere;line-height:1.25}
+.position-pair b{font-size:14px;font-weight:680}
+.position-pair>span,.position-pnl small{font-size:11px;color:var(--muted)}
+.position-pnl{text-align:right;flex:0 1 auto}
+.position-pnl b{font-size:18px;font-variant-numeric:tabular-nums}
+.direction{font-weight:700}
+.trading-grid.active-trade-grid{grid-template-columns:minmax(0,1fr)}
+.active-trade-grid .chart-area{height:390px}
+.position-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--border);border-top:1px solid var(--border)}
+.position-levels>div{min-width:0;display:grid;gap:5px;padding:10px 12px;background:#151b24}
+.position-levels span,.position-detail-grid span{color:var(--muted);font-size:11px}
+.position-levels b{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.level-entry{color:#d2d8e4}.level-stop{color:var(--red)}.level-target{color:var(--green)}
+.position-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.position-detail-grid>div{min-width:0;background:#171e28;border:1px solid var(--border);border-radius:7px;padding:10px;display:grid;gap:5px}
+.position-detail-grid b{font-size:13px;font-variant-numeric:tabular-nums}
+.position-mark-note{font-size:12px;color:var(--muted);margin:0 0 12px}
+.position-evidence{padding:12px;border:1px solid var(--border);border-radius:8px;margin-top:12px}
+.position-evidence p{margin:6px 0;overflow-wrap:anywhere;line-height:1.45}
+.position-evidence small{color:var(--muted)}
+.active-journal-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.active-journal-heading h2{margin:0}
+.active-journal-heading .text-btn{width:auto;padding:5px 9px;border:1px solid var(--border);border-radius:6px}
+@media(max-width:760px){
+ .active-position-list{grid-template-columns:minmax(0,1fr);padding:0 10px 10px}
+ .active-list-header.panel-header{padding:11px 12px}
+ .active-position-card{padding:10px}
+ .position-pnl b{font-size:16px}
+ .active-trade-grid .chart-area{height:330px}
+ .position-levels>div{padding:9px 8px}
+ .position-levels b{font-size:12px}
+ .position-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .active-trade-grid .chart-panel.expanded .chart-area{height:auto;flex:1 0 200px}
+}

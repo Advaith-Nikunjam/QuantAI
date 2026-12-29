@@ -49,3 +49,9 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
 - Azure user screenshot confirmed 507 fresh public marks, 12 scheduled candle instruments, and a current BTC candle at 13:10 IST on Dec 29. Fully sustained throughput remains to be measured.
 - Separated the live mark and completed candle time into their own responsive row, constrained instrument and price columns, improved chart footer and narrow watchlist wrapping, and cleared mismatched chart data when switching instrument/timeframe. No strategy, risk, data or worker changes. Apply by rebuilding and recreating only the API service; leave the worker running.
 - JavaScript header logic and syntax checks and 50 backend regression tests passed. Local Chromium launcher lacked its executable; rendered mobile verification remains pending on the user's device.
+
+### Active-trade monitoring workspace
+- The Positions navigation now opens an Active trades page with a compact position switcher, the existing candle chart restricted to held symbols, entry/stop/target levels, actual paper P&L, mark source/time, margin, size, entry fee and decision evidence where available. Overview includes direct links and an active-position count. The full universe remains available in the trading terminal; the selected market and active position are independent.
+- When positions close, the active selection switches to another open position or displays an empty state; when an instrument or frame changes, mismatched chart data is cleared. On API errors the workspace shows the last received snapshot timestamp. Existing strategy execution, ledger, scanner, risk settings and worker are unchanged. UI-only API rebuild/recreation; no worker restart.
+
+- Local verification: 50 backend tests, frontend syntax, header logic, active-only selection/closure/restoration smoke test, and unique DOM IDs passed. Local Chromium executable remains missing, so physical-device visual verification is pending.
