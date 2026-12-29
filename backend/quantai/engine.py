@@ -1,5 +1,5 @@
 """Baseline paper research engine; one transaction owns every mutation.
-No authenticated exchange calls. No leverage. No profitability claim."""
+No authenticated exchange calls. Optional modeled paper leverage. No profitability claim."""
 from decimal import Decimal as D, ROUND_DOWN
 import json,time
 from .market import Instrument
@@ -23,21 +23,78 @@ def signal(bars):
     if last<lower and last<mean:return -1,(lower-last)/last,"Completed-bar breakdown baseline"
     return 0,D(0),"No qualifying baseline setup"
 
-def guardian_size(summary, price, stop, fx, spec, slippage=SLIP):
+def maintenance_margin(notional,tiers):
+    """Marginal maintenance tiers in USDT; None if the amount is outside observed tiers."""
+    remaining=notional; total=D(0); prior=D(0)
+    for ceiling,rate in tiers:
+        segment=min(remaining,ceiling-prior)
+        total+=segment*rate; remaining-=segment; prior=ceiling
+        if remaining<=0:return total
+    return None
+
+def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, funding_buffer=D(0)):
     equity=D(summary["equity"]); free=D(summary["free"]); existing=D(summary["margin"])
     if equity<=0 or fx<=0:return D(0),"Capital or FX unavailable"
     if D(summary["drawdown"])>=MAX_DRAWDOWN:return D(0),"Drawdown circuit breaker"
     # Quantity is base-equivalent; currently support only linear unit contracts.
     if spec.contract_value!=1:return D(0),"Unsupported contract multiplier"
-    risk_per_unit=(abs(price-stop)+price*(spec.taker_fee*2+slippage*2))*fx
+    if not 1<=leverage<=5:return D(0),"Unsupported modeled leverage"
+    risk_per_unit=(abs(price-stop)+price*(spec.taker_fee*2+slippage*2+abs(funding_buffer)))*fx
     if risk_per_unit<=0:return D(0),"Invalid risk estimate"
     available=max(D(0),min(free,equity*MAX_EXPOSURE-existing))
-    reserved=sum((max(D(0),(D(p["entry"])-D(p["stop"]))*D(p["side"]))*D(p["qty"])*D(p["fx"])+D(p["entry"])*D(p["qty"])*D(p["fx"])*(D(p["fee_rate"])*2+slippage*2) for p in summary.get("positions",[])),D(0))
+    reserved=sum((max(D(0),(D(p["entry"])-D(p["stop"]))*D(p["side"]))*D(p["qty"])*D(p["fx"])+D(p["entry"])*D(p["qty"])*D(p["fx"])*(D(p["fee_rate"])*2+slippage*2+abs(funding_buffer)) for p in summary.get("positions",[])),D(0))
     risk_budget=max(D(0),min(equity*MAX_RISK,equity*D(".02")-reserved))
-    quantity=min(risk_budget/risk_per_unit,available/(price*fx*(1+spec.taker_fee)),spec.max_qty)
+    max_quantity=spec.max_qty
+    if leverage>1:
+        if not spec.leverage_tiers or not spec.maintenance_tiers or spec.liquidation_fee is None:
+            return D(0),"Missing instrument leverage or maintenance tiers"
+        tier_limit=max((limit for lev,limit in spec.leverage_tiers if lev>=leverage),default=D(0))
+        if tier_limit<=0:return D(0),"Instrument leverage tier prohibits size"
+        max_quantity=min(max_quantity,tier_limit/price,spec.maintenance_tiers[-1][0]/price)
+    quantity=min(risk_budget/risk_per_unit,available/(price*fx*(D(1)/D(leverage)+spec.taker_fee)),max_quantity)
     quantity=(quantity/spec.quantity_increment).to_integral_value(rounding=ROUND_DOWN)*spec.quantity_increment
     if quantity<spec.min_quantity or quantity*price<spec.min_notional:return D(0),"Exchange minimum exceeds paper risk budget"
+    if leverage>1:
+        # Require collateral to remain above maintenance and exit charges in a stress
+        # scenario beyond the stop. This is a research proxy, not a liquidation quote.
+        side=D(1) if stop<price else D(-1)
+        stressed=stop-side*price*D(".02")
+        if stressed<=0:return D(0),"Invalid modeled liquidation stress price"
+        mm=maintenance_margin(quantity*stressed,spec.maintenance_tiers)
+        margin=quantity*price/D(leverage)
+        available_margin=margin+(stressed-price)*quantity*side-quantity*price*abs(funding_buffer)
+        required=None if mm is None else mm+quantity*stressed*(spec.taker_fee+spec.liquidation_fee)
+        if required is None or available_margin<=required:
+            return D(0),"Modeled liquidation buffer insufficient"
     return quantity,"Guardian approved within modeled limits"
+
+def choose_size(summary,price,stop,cfg,spec):
+    """Size by modeled stop-loss risk first; choose least leverage for the largest
+    feasible risk-constrained size, without treating a signal score as probability."""
+    cap=cfg.max_paper_leverage
+    attempts=[(guardian_size(summary,price,stop,cfg.fx_inr,spec,cfg.slippage,L,abs(cfg.funding_rate or D(0)) if cap>1 else D(0)),L) for L in range(1,cap+1)]
+    best,L=max(attempts,key=lambda x:(x[0][0],-x[1]))
+    qty,reason=best
+    if not qty and cap>1 and reason=="Exchange minimum exceeds paper risk budget":
+        if not spec.leverage_tiers or not spec.maintenance_tiers or spec.liquidation_fee is None:
+            reason="Missing instrument leverage or maintenance tiers"
+        elif attempts[-1][0][1]!="Guardian approved within modeled limits":
+            reason=attempts[-1][0][1]
+    return qty,L,reason
+
+def modeled_liquidation(p,observed,funding):
+    """Check adverse OHLC extreme against isolated collateral, tier maintenance
+    and modeled liquidation/exit fees. Missing tick/mark path means conservative
+    precedence over stop/target if both appear within an observed bar."""
+    if int(p["leverage"])<=1 or not observed:return None
+    side=D(p["side"]); q=D(p["qty"]); fx=D(p["fx"]); entry=D(p["entry"])
+    tiers=tuple((D(a),D(b)) for a,b in json.loads(p["maintenance_tiers"]))
+    adverse=min(b.low for b in observed) if side==1 else max(b.high for b in observed)
+    mm=maintenance_margin(q*adverse,tiers)
+    available=D(p["margin"])+funding+(adverse-entry)*q*fx*side
+    fees=q*adverse*fx*(D(p["fee_rate"])+D(p["liquidation_fee"]))
+    if mm is None or available<=mm*fx+fees:return adverse
+    return None
 
 def tick(store,batches,now):
     cfg=store.cfg
@@ -68,21 +125,25 @@ def tick(store,batches,now):
                             store.ledger(c,"modeled_funding",-side*q*close*fx*cfg.funding_rate,key,now)
                 # No intra-bar hindsight; gap/slippage handled by execution at observed close.
                 observed=[b for b in bars if b.ts>p["opened"] and (prev is None or b.ts>int(prev))]
+                funding=sum((D(r[0]) for r in c.execute("SELECT amount FROM ledger WHERE event_key LIKE ?",("funding:"+str(p["id"])+":%",))),D(0))
+                liquidation=modeled_liquidation(p,observed,funding)
                 hit_stop=any((side==1 and b.low<=stop) or (side==-1 and b.high>=stop) for b in observed)
                 hit_target=any((side==1 and b.high>=target) or (side==-1 and b.low<=target) for b in observed)
                 reason=None
-                if hit_stop:reason="Protective stop observed in completed bar"
+                if liquidation is not None:reason="Modeled liquidation threshold crossed; adverse candle proxy"
+                elif hit_stop:reason="Protective stop observed in completed bar"
                 elif hit_target:reason="Target observed in completed bar"
                 elif latest.ts-p["opened"]>=1800:reason="Paper research horizon reached"
                 if reason:
                     raw=close
-                    if hit_stop:raw=min(close,stop,*(b.open for b in observed)) if side==1 else max(close,stop,*(b.open for b in observed))
-                    if hit_target and not hit_stop:raw=min(close,target) if side==1 else max(close,target)
-                    px=raw*(1-side*slip); gross=(px-entry)*q*fx*side; exit_fee=px*q*fx*fee
-                    funding=sum((D(r[0]) for r in c.execute("SELECT amount FROM ledger WHERE event_key LIKE ?",("funding:"+str(p["id"])+":%",))),D(0))
+                    if liquidation is not None:raw=liquidation
+                    elif hit_stop:raw=min(close,stop,*(b.open for b in observed)) if side==1 else max(close,stop,*(b.open for b in observed))
+                    elif hit_target:raw=min(close,target) if side==1 else max(close,target)
+                    px=raw*(1-side*slip); gross=(px-entry)*q*fx*side
+                    exit_fee=px*q*fx*(fee+(D(p["liquidation_fee"]) if liquidation is not None else D(0)))
                     net=gross-exit_fee-D(p["entry_fee"])+funding
                     store.ledger(c,"close",gross-exit_fee,"close:"+str(p["id"]),now)
-                    c.execute("INSERT INTO trades(symbol,side,qty,entry,exit,net,fees,opened,closed,reason) VALUES(?,?,?,?,?,?,?,?,?,?)",(symbol,int(side),str(q),str(entry),str(px),str(net),str(exit_fee+D(p["entry_fee"])),p["opened"],latest.ts,reason))
+                    c.execute("INSERT INTO trades(symbol,side,qty,entry,exit,net,fees,opened,closed,reason,leverage,margin) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(symbol,int(side),str(q),str(entry),str(px),str(net),str(exit_fee+D(p["entry_fee"])),p["opened"],latest.ts,reason,p["leverage"],p["margin"]))
                     c.execute("DELETE FROM positions WHERE id=?",(p["id"],))
                     decision(c,symbol,latest.ts,"exit",reason,0,"exit:"+symbol+":"+str(latest.ts),now)
                 else:
@@ -140,14 +201,14 @@ def tick(store,batches,now):
             if not row:
                 decision(c,symbol,bar.ts,"rejected","Instrument rules unavailable",score,key,now);continue
             spec=Instrument.from_json(json.loads(row[0]));price=bar.close*(1+D(side)*slip);stop=price*(1-D(side)*D(".008"));target=price*(1+D(side)*D(".018"))
-            qty,reason=guardian_size(store.summary(c),price,stop,cfg.fx_inr,spec,slip)
+            qty,leverage,reason=choose_size(store.summary(c),price,stop,cfg,spec)
             if cfg.source=="coindcx" and qty>0 and qty*price>D(bd["ask_depth"] if side==1 else bd["bid_depth"])*D(".01"):
                 qty=D(0);reason="Insufficient modeled book depth"
             if qty<=0:decision(c,symbol,bar.ts,"rejected",reason,score,key,now);continue
-            margin=price*qty*cfg.fx_inr;fee=margin*spec.taker_fee
+            notional=price*qty*cfg.fx_inr; margin=notional/D(leverage);fee=notional*spec.taker_fee
             store.ledger(c,"entry_fee",-fee,key,now)
-            c.execute("INSERT INTO positions(symbol,side,qty,entry,stop,target,margin,fx,fee_rate,mark,opened,entry_fee,peak) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",(symbol,side,str(qty),str(price),str(stop),str(target),str(margin),str(cfg.fx_inr),str(spec.taker_fee),str(bar.close),bar.ts,str(fee),str(bar.close)))
-            decision(c,symbol,bar.ts,"paper_open",why+"; "+reason,score,key,now)
+            c.execute("INSERT INTO positions(symbol,side,qty,entry,stop,target,margin,fx,fee_rate,mark,opened,entry_fee,peak,leverage,maintenance_tiers,liquidation_fee) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",(symbol,side,str(qty),str(price),str(stop),str(target),str(margin),str(cfg.fx_inr),str(spec.taker_fee),str(bar.close),bar.ts,str(fee),str(bar.close),leverage,json.dumps([[str(a),str(b)] for a,b in spec.maintenance_tiers]),str(spec.liquidation_fee or 0)))
+            decision(c,symbol,bar.ts,"paper_open",why+"; "+reason+f"; adaptive-paper-v1 {leverage}x; notional INR {notional:.2f}; margin INR {margin:.2f}",score,key,now)
         equity=store.summary(c)["equity"]
         c.execute("INSERT OR REPLACE INTO equity(ts,value) VALUES(?,?)",(now,equity))
         store.set(c,"last_cycle",now)

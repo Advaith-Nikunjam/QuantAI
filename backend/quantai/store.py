@@ -30,6 +30,15 @@ class Store:
             CREATE INDEX IF NOT EXISTS ledger_by_time ON ledger(ts);
             CREATE TABLE IF NOT EXISTS equity(ts INTEGER PRIMARY KEY,value TEXT NOT NULL);
             """)
+            # executescript may end the transaction; serialize idempotent schema migrations.
+            if not c.in_transaction:c.execute("BEGIN IMMEDIATE")
+            for table,columns in {
+                "positions": (("leverage","INTEGER NOT NULL DEFAULT 1"),("maintenance_tiers","TEXT NOT NULL DEFAULT '[]'"),("liquidation_fee","TEXT NOT NULL DEFAULT '0'")),
+                "trades": (("leverage","INTEGER NOT NULL DEFAULT 1"),("margin","TEXT")),
+            }.items():
+                present={r[1] for r in c.execute("PRAGMA table_info("+table+")")}
+                for name,definition in columns:
+                    if name not in present:c.execute("ALTER TABLE "+table+" ADD COLUMN "+name+" "+definition)
             c.execute("INSERT OR IGNORE INTO meta VALUES('source',?)",(cfg.source,))
             if self.get(c,"source")!=cfg.source: raise ValueError("Cannot reuse database across source modes")
             c.execute("INSERT OR IGNORE INTO meta VALUES('initial',?)",(str(cfg.initial_inr),))
@@ -94,6 +103,8 @@ class Store:
             ret.update(state)
             ret["mode"]="paper";ret["phase"]="research";ret["entry_enabled"]=self.cfg.paper_entries
             ret["strategy"]=self.cfg.strategy
+            ret["max_paper_leverage"]=self.cfg.max_paper_leverage
+            ret["leverage_model"]="adaptive-tiered-paper-v1" if self.cfg.max_paper_leverage>1 else "unleveraged-paper"
             ret["funding_assumption"]=str(self.cfg.funding_rate) if self.cfg.funding_rate is not None else None
             ret["fx_assumption"]=str(self.cfg.fx_inr)
             ret["archive_count"]=c.execute("SELECT COUNT(*) FROM archive").fetchone()[0]

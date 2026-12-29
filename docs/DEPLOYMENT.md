@@ -21,3 +21,8 @@ Restart policy is not a guarantee of uptime. Set up independent host, TLS, disk,
 ## Upgrade / incident
 
 Pause paper entries in the UI, record current positions and backup before updating. Review migration notes, configuration and frozen experiment status. Run tests and restart. If feed is unreliable, pause and inspect. Never clear or recycle the ledger to hide losses. Reverting code does not reverse a database schema migration; restore to a separate staging path first. Rotating the private token requires updating the server environment and recreating the API.
+
+
+### Experimental adaptive leverage upgrade
+
+Keep the paper account flat and paused, and confirm no prospective validation experiment is frozen. Take a consistent protected SQLite backup of the existing volume before rebuilding. Keep the original capital/source/FX/funding/token and database path unchanged. Opt in using `QUANTAI_PAPER_MAX_LEVERAGE=5`; leave `QUANTAI_PAPER_MAX_LEVERAGE=1` for unleveraged paper entries. Rebuild the API, worker and intelligence images from the same verified revision; do not remove the named data volume. Wait for the prior worker lease (up to 15 minutes) and a fresh connected cycle, verify cap and tier metadata, then explicitly resume paper entries if appropriate. Do not downgrade while leveraged positions are open. Never restore over the current data file; use a new unused database path and keep subsequent records.

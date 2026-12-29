@@ -35,13 +35,36 @@ class Instrument:
     taker_fee:Decimal
     max_qty:Decimal
     contract_value:Decimal
+    leverage_tiers:tuple=()  # (maximum leverage, maximum USDT notional)
+    maintenance_tiers:tuple=()  # (upper USDT notional, marginal rate)
+    liquidation_fee:Decimal|None=None  # modeled fraction of exit notional
     def __post_init__(self):
         if min(self.quantity_increment,self.min_quantity,self.min_notional,self.max_qty,self.contract_value)<=0 or not D("0") <= self.taker_fee < D("0.02"):
             raise ValueError("Invalid instrument constraints")
-    def json(self): return {k:str(v) for k,v in self.__dict__.items()}
+    def json(self):
+        out={k:str(getattr(self,k)) for k in ("symbol","min_quantity","quantity_increment","min_notional","taker_fee","max_qty","contract_value")}
+        out.update(leverage_tiers=[[str(a),str(b)] for a,b in self.leverage_tiers],maintenance_tiers=[[str(a),str(b)] for a,b in self.maintenance_tiers],liquidation_fee=None if self.liquidation_fee is None else str(self.liquidation_fee))
+        return out
     @classmethod
     def from_json(cls,x):
-        return cls(x["symbol"],*(dec(x[k]) for k in ["min_quantity","quantity_increment","min_notional","taker_fee","max_qty","contract_value"]))
+        return cls(x["symbol"],*(dec(x[k]) for k in ["min_quantity","quantity_increment","min_notional","taker_fee","max_qty","contract_value"]),
+                   tuple((dec(a),dec(b)) for a,b in x.get("leverage_tiers",[])),
+                   tuple((dec(a),dec(b)) for a,b in x.get("maintenance_tiers",[])),
+                   None if x.get("liquidation_fee") is None else dec(x["liquidation_fee"]))
+
+def leverage_metadata(x):
+    """Optional documented tier data; fail closed for leveraged entries, not observation."""
+    try:
+        leverage=tuple(sorted((dec(k),dec(v)) for k,v in x["dynamic_position_leverage_details"].items()))
+        maintenance=tuple(sorted((dec(k),dec(v)/100) for k,v in x["dynamic_safety_margin_details"].items()))
+        fee=dec(x["liquidation_fee"])/100
+        if not leverage or not maintenance or any(a<1 or b<=0 for a,b in leverage) or any(a<=0 or b<=0 or b>=1 for a,b in maintenance) or not D(0)<=fee<D(".1"):
+            raise ValueError("Invalid leverage metadata")
+        if any(b[1]<a[1] for a,b in zip(maintenance,maintenance[1:])):
+            raise ValueError("Nonmonotonic maintenance rates")
+        return leverage,maintenance,fee
+    except (KeyError,AttributeError,TypeError,ValueError,InvalidOperation):
+        return (),(),None
 
 def normalize_candles(response, *, end_s, interval_s):
     if not isinstance(response,dict) or response.get("s")!="ok" or not isinstance(response.get("data"),list):
@@ -71,7 +94,7 @@ class CoinDCX:
         x=r.json()["instrument"]
         if x["pair"]!=symbol or x["status"]!="active" or x["margin_currency_short_name"]!="INR" or x.get("exit_only",False) or x.get("is_inverse",True) or x.get("is_quanto",True) or x["quote_currency_short_name"]!="USDT":
             raise ValueError("Unsupported instrument or margin")
-        return Instrument(symbol,dec(x["min_quantity"]),dec(x["quantity_increment"]),dec(x["min_notional"]),dec(x["taker_fee"])/100*D("1.18"),min(dec(x["max_quantity"]),dec(x["max_market_order_quantity"])),dec(x["unit_contract_value"]))
+        return Instrument(symbol,dec(x["min_quantity"]),dec(x["quantity_increment"]),dec(x["min_notional"]),dec(x["taker_fee"])/100*D("1.18"),min(dec(x["max_quantity"]),dec(x["max_market_order_quantity"])),dec(x["unit_contract_value"]),*leverage_metadata(x))
     def candles(self,symbol,frame="5m",now=None):
         res,seconds=FRAMES[frame]; now=int(time.time()) if now is None else now
         r=self.client.get("https://public.coindcx.com/market_data/candlesticks",params={"pair":symbol,"from":now-seconds*160,"to":now,"resolution":res,"pcode":"f"})

@@ -4,7 +4,7 @@ from .strategies import VERSIONS
 from decimal import Decimal as D
 
 def config_hash(cfg):
-    d={"source":cfg.source,"strategy":VERSIONS[cfg.strategy],"initial":str(cfg.initial_inr),"fx":str(cfg.fx_inr),"funding":str(cfg.funding_rate),"slippage":str(cfg.slippage),"symbols":cfg.symbols,"scan_limit":cfg.scan_limit,"entries":cfg.paper_entries,"poll":cfg.poll_seconds,"guardian":"v2","execution":"paper-v2"}
+    d={"source":cfg.source,"strategy":VERSIONS[cfg.strategy],"initial":str(cfg.initial_inr),"fx":str(cfg.fx_inr),"funding":str(cfg.funding_rate),"slippage":str(cfg.slippage),"symbols":cfg.symbols,"scan_limit":cfg.scan_limit,"entries":cfg.paper_entries,"poll":cfg.poll_seconds,"guardian":"v3","execution":"adaptive-tiered-paper-v1","max_paper_leverage":cfg.max_paper_leverage}
     return hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()
 
 def start(store,now=None):
