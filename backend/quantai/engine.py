@@ -96,7 +96,7 @@ def modeled_liquidation(p,observed,funding):
     if mm is None or available<=mm*fx+fees:return adverse
     return None
 
-def tick(store,batches,now):
+def tick(store,batches,now,*,blocked_symbols=()):
     cfg=store.cfg
     slip=cfg.slippage
     with store.tx() as c:
@@ -134,7 +134,13 @@ def tick(store,batches,now):
                 elif hit_stop:reason="Protective stop observed in completed bar"
                 elif hit_target:reason="Target observed in completed bar"
                 elif latest.ts-p["opened"]>=1800:reason="Paper research horizon reached"
+                # Mark any missed observations or archived revision recovery as
+                # degraded execution evidence, without modifying the ledger history.
+                recovery_key="recovery:"+str(p["id"])
+                if (prev is not None and latest.ts-int(prev)>300) or symbol in blocked_symbols:
+                    store.set(c,recovery_key,"true")
                 if reason:
+                    if store.get(c,recovery_key)=="true":reason="Degraded observation recovery; "+reason
                     raw=close
                     if liquidation is not None:raw=liquidation
                     elif hit_stop:raw=min(close,stop,*(b.open for b in observed)) if side==1 else max(close,stop,*(b.open for b in observed))
@@ -161,6 +167,8 @@ def tick(store,batches,now):
             if c.execute("SELECT 1 FROM decisions WHERE event_key=?",(key,)).fetchone():continue
             if now<latest.ts+300 or now-(latest.ts+300)>(120 if cfg.source=="coindcx" else 900):
                 decision(c,symbol,latest.ts,"rejected","Stale or incomplete candle",0,key,now);continue
+            if symbol in blocked_symbols:
+                decision(c,symbol,latest.ts,"rejected","Candle revision in entry lookback",0,key,now);continue
             # Signal is based on prior completed bar; fill uses following observed close.
             # Each frozen candidate runs against the identical prior snapshot.
             # Shadow outputs are auditable; only explicitly configured strategy controls paper entries.

@@ -14,7 +14,7 @@ def cycle(cfg,store,market,now=None):
         store.set(c,"worker",now)
         held=[r[0] for r in c.execute("SELECT symbol FROM positions")]
         cursor=int(store.get(c,"scan_cursor","0"))
-    batches={};errors=[]
+    batches={};errors=[];revision_symbols=set();blocked_symbols=set()
     try:
         active={s for s in market.active() if re.fullmatch(r"B-[A-Z0-9]+_USDT",s)}
     except Exception as exc:
@@ -29,7 +29,12 @@ def cycle(cfg,store,market,now=None):
         try:
             if symbol not in active:raise ValueError("Inactive held instrument")
             spec=market.instrument(symbol);store.save_instrument(spec)
-            received=clock();bars=market.candles(symbol,"5m",received);received=clock();store.update_market(symbol,"5m",bars,received)
+            received=clock();bars=market.candles(symbol,"5m",received);received=clock()
+            conflicts=store.update_market(symbol,"5m",bars,received,allow_revisions=cfg.source=="coindcx")
+            if conflicts:
+                revision_symbols.add(symbol)
+                # All candidates use at most 32 prior bars plus the fill bar.
+                if any(b.ts in conflicts for b in bars[-33:]):blocked_symbols.add(symbol)
             if received-(bars[-1].ts+300)>900:raise ValueError("Stale market data")
             batches[symbol]=bars
             if cfg.source=="coindcx" and hasattr(market,"book"):
@@ -45,7 +50,9 @@ def cycle(cfg,store,market,now=None):
         store.set(c,"scan_cursor",cursor+remaining)
         store.set(c,"universe_count",len(active))
         store.set(c,"scan_count",len(chosen))
-    if batches:tick(store,batches,now)
+        store.set(c,"revision_symbols",len(revision_symbols))
+        store.set(c,"revision_quarantine_count",len(blocked_symbols))
+    if batches:tick(store,batches,now,blocked_symbols=blocked_symbols)
 
 def main():
     cfg=Config();store=Store(cfg);market=FixtureMarket() if cfg.source=="replay" else CoinDCX();owner=uuid.uuid4().hex

@@ -36,6 +36,7 @@ def report(store,now=None):
         if sum(trades)<=0:blocks.append("Net closed paper P&L not positive")
         if dd>D(".05"):blocks.append("Observed drawdown exceeds modeled review threshold")
         if c.execute("SELECT 1 FROM ingestion_conflicts WHERE received>=?",(start,)).fetchone():blocks.append("Candle data conflicts during experiment")
+        if c.execute("SELECT 1 FROM decisions WHERE ts>=? AND state='exit' AND reason LIKE 'Degraded observation recovery;%'",(start,)).fetchone():blocks.append("Degraded paper exit observations during experiment")
         if len(equity)<2:blocks.append("No prospective equity observations")
         cycles=[r for r in c.execute("SELECT * FROM feed_cycles WHERE ts>=? ORDER BY ts",(start,))]
         expected=max(1,(now-start)/store.cfg.poll_seconds)

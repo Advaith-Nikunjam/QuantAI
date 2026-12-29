@@ -19,6 +19,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS strategy_signals(symbol TEXT,bar INTEGER,strategy TEXT,version TEXT,side INTEGER,score TEXT,reason TEXT,observed INTEGER,PRIMARY KEY(symbol,bar,strategy,version));
             CREATE TABLE IF NOT EXISTS archive(symbol TEXT,frame TEXT,bar_ts INTEGER,body TEXT NOT NULL,first_received INTEGER NOT NULL,PRIMARY KEY(symbol,frame,bar_ts));
             CREATE TABLE IF NOT EXISTS ingestion_conflicts(symbol TEXT,frame TEXT,bar_ts INTEGER,received INTEGER,PRIMARY KEY(symbol,frame,bar_ts,received));
+            CREATE TABLE IF NOT EXISTS candle_revisions(symbol TEXT,frame TEXT,bar_ts INTEGER,received INTEGER,body TEXT NOT NULL,PRIMARY KEY(symbol,frame,bar_ts,body));
             CREATE TABLE IF NOT EXISTS feed_cycles(ts INTEGER PRIMARY KEY, state TEXT NOT NULL, expected INTEGER, actual INTEGER);
             CREATE TABLE IF NOT EXISTS books(symbol TEXT PRIMARY KEY,body TEXT NOT NULL,retrieved INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS research_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,created INTEGER,manifest TEXT,report TEXT);
@@ -80,20 +81,29 @@ class Store:
         initial=D(self.get(c,"initial"))
         peak=max([initial,eq]+[D(r[0]) for r in c.execute("SELECT value FROM equity")])
         return {"initial":str(initial),"equity":str(eq),"realized":str(realized),"unrealized":str(unreal),"free":str(cash-margin+min(unreal,D(0))),"margin":str(margin),"drawdown":str(max(D(0),1-eq/peak) if peak>0 else D(1)),"positions":[dict(p,pnl=str(self.pnl(p))) for p in ps]}
-    def update_market(self,symbol,frame,bars,now):
-        conflict=False
+    def update_market(self,symbol,frame,bars,now,*,allow_revisions=False):
+        """Keep first-seen research data immutable; public observations can advance separately.
+
+        Return known conflicted timestamps in the supplied window, even if a later
+        response agrees with the first observation. Strict callers still fail closed.
+        """
+        conflict=False;known=set()
         with self.tx() as c:
             old=c.execute("SELECT retrieved FROM market WHERE symbol=? AND frame=?",(symbol,frame)).fetchone()
-            if old and old[0]>now:return
+            if old and old[0]>now:return set()
             records=[(b,json.dumps(b.json(),sort_keys=True)) for b in bars]
             for b,body in records:
                 prior=c.execute("SELECT body FROM archive WHERE symbol=? AND frame=? AND bar_ts=?",(symbol,frame,b.ts)).fetchone()
                 if prior and not all(D(json.loads(prior[0])[k])==D(b.json()[k]) for k in ("open","high","low","close","volume")):
                     c.execute("INSERT OR IGNORE INTO ingestion_conflicts VALUES(?,?,?,?)",(symbol,frame,b.ts,now));conflict=True
-            if not conflict:
+                    c.execute("INSERT OR IGNORE INTO candle_revisions VALUES(?,?,?,?,?)",(symbol,frame,b.ts,now,body))
+            if records:
+                known={r[0] for r in c.execute("SELECT DISTINCT bar_ts FROM ingestion_conflicts WHERE symbol=? AND frame=? AND bar_ts BETWEEN ? AND ?",(symbol,frame,bars[0].ts,bars[-1].ts))}
+            if not conflict or allow_revisions:
                 for b,body in records:c.execute("INSERT OR IGNORE INTO archive VALUES(?,?,?,?,?)",(symbol,frame,b.ts,body,now))
                 c.execute("INSERT INTO market VALUES(?,?,?,?) ON CONFLICT(symbol,frame) DO UPDATE SET bars=excluded.bars,retrieved=excluded.retrieved",(symbol,frame,json.dumps([b.json() for b in bars]),now))
-        if conflict:raise ValueError("Archived candle conflict; existing data preserved")
+        if conflict and not allow_revisions:raise ValueError("Archived candle conflict; existing data preserved")
+        return known
     def save_instrument(self,spec):
         with self.tx() as c:c.execute("INSERT INTO instruments VALUES(?,?) ON CONFLICT(symbol) DO UPDATE SET definition=excluded.definition",(spec.symbol,json.dumps(spec.json())))
     def snapshot(self):
