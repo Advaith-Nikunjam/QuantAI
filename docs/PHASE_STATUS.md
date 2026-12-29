@@ -79,3 +79,22 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
 - Immutable opportunity score records keyed by symbol/entry candle preserve original strategy score separately. Persist seven contributions, rank/cohort size, adjusted risk/margin targets, correlation, volatility leverage ceiling, actual position size/margin/leverage, and final decision/reason. Authenticated state enriches exact matching active and closed positions. Mobile workspace shows full score rationale, and scanner shows recent ranked opportunities; prior positions/trades without rank evidence remain unlabeled. Archived arena remains the separate fixed-horizon unleveraged benchmark, not performance evidence for allocation v1.
 - The combined deployment script enables both policy and allocator flags, with paused/flat/no-frozen-experiment preflight, DB/config backup and safe worker restart. The prospective configuration hash includes ranking version. No live order endpoints or keys.
 - Verification: 69 backend tests passed, including weighted score evidence, correlation adjustment, volatility leverage ceiling, quality-risk sizing and minimum-order rejection, later-wave top-rank selection, no duplicate entry, stale-quote/deferred-scan safety, and opt-in config gating. Frontend syntax, active workspace/score/closed-history and header checks plus deployment-script syntax passed. Actual Azure performance, profitability and rendered mobile verification remain pending.
+
+### Independent historical ML lab — first real-data pilot (research branch)
+- Isolated code in `research_lab/`; no runtime imports, Azure config, trading DB,
+  risk policy or order pathway changes. Official Binance USD-M futures monthly
+  ZIP SHA-256 verification; 48 archives across BTC/ETH/SOL/XRP, calendar 2025,
+  420,480 actual five-minute observations, no missing monthly slots.
+- 255,067 overlapping candidate-level outcome labels, point-in-time features,
+  fixed-30m OHLCV return proxy with adverse fees/slippage/funding, same-bar stop
+  precedence, independent global chronological train/calibration/selection/test.
+  Logistic, Random Forest and histogram gradient boosting fitted on the training
+  window; optional XGBoost/LightGBM not yet run. Selection ROC-AUC 0.600/0.624/0.617.
+- No model met the predefined validation sample/positive-return/cost-stress gate;
+  no selected paper policy or model artifact. Independent unfiltered baseline
+  holdout 2,338 nonoverlapping proxy entries, 21.98% modeled wins, mean net
+  -26.45 bps of equal notional per entry, -46.42 bps under cost stress.
+  Not a v2 policy replay or portfolio P&L. Binance does not verify exact CoinDCX
+  execution; CoinDCX historical request in this environment returned 403.
+- Manifests, exact report and reproducibility instructions under
+  `research_lab/`. Seven new research tests passed; phase remains research only.

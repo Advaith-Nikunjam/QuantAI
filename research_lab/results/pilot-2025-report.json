@@ -1,0 +1,445 @@
+{
+  "version": "candidate-outcomes-v1-fixed30m",
+  "source_manifest_sha256": "5492c1717c8f2a273badc1d4a7a6d762b1dc17a7897e632b27671dbe5e33521c",
+  "costs": {
+    "fee": 0.00059,
+    "slip": 0.0007,
+    "funding": 0.0001,
+    "stop": 0.008,
+    "target": 0.018,
+    "horizon": 6
+  },
+  "features": [
+    "side",
+    "strength",
+    "agreement",
+    "trend",
+    "momentum",
+    "deviation",
+    "atr",
+    "volume_ratio",
+    "breakout",
+    "range_position",
+    "range_width",
+    "range_compression",
+    "ret_1",
+    "ret_12",
+    "ret_24",
+    "rsi",
+    "macd",
+    "macd_change",
+    "body",
+    "upper_wick",
+    "lower_wick",
+    "entry_move",
+    "hour_sin",
+    "hour_cos",
+    "strategy_baseline",
+    "strategy_trend",
+    "strategy_momentum",
+    "strategy_reversion",
+    "strategy_ensemble"
+  ],
+  "sample_count": 255067,
+  "splits": {
+    "train": {
+      "samples": 140567,
+      "first_entry": "2025-01-01T05:05:00+00:00",
+      "last_entry": "2025-07-19T10:10:00+00:00",
+      "last_label_end": "2025-07-19T10:40:00+00:00"
+    },
+    "calibration": {
+      "samples": 38201,
+      "first_entry": "2025-07-19T11:20:00+00:00",
+      "last_entry": "2025-09-09T23:20:00+00:00",
+      "last_label_end": "2025-09-09T23:50:00+00:00"
+    },
+    "selection": {
+      "samples": 37320,
+      "first_entry": "2025-09-10T00:25:00+00:00",
+      "last_entry": "2025-11-03T12:45:00+00:00",
+      "last_label_end": "2025-11-03T13:15:00+00:00"
+    },
+    "holdout": {
+      "samples": 38924,
+      "first_entry": "2025-11-03T14:40:00+00:00",
+      "last_entry": "2025-12-31T23:30:00+00:00",
+      "last_label_end": "2026-01-01T00:00:00+00:00"
+    }
+  },
+  "cutoffs": [
+    "2025-07-19T10:50:00+00:00",
+    "2025-09-09T23:55:00+00:00",
+    "2025-11-03T14:10:00+00:00"
+  ],
+  "selection_baseline": {
+    "trades": 2344,
+    "win_rate": 0.18131399317406144,
+    "mean_net_bps": -27.112889992097827,
+    "mean_stress_bps": -47.33883544595935,
+    "profit_factor": 0.18227007394728964,
+    "target_rate": 0.010665529010238909,
+    "stop_rate": 0.07764505119453925,
+    "time_exit_rate": 0.9116894197952219,
+    "mean_win_bps": 33.33112461722321,
+    "mean_loss_bps": -40.4993966147979
+  },
+  "holdout_baseline": {
+    "trades": 2338,
+    "win_rate": 0.21984602224123181,
+    "mean_net_bps": -26.44801802336071,
+    "mean_stress_bps": -46.41513069772766,
+    "profit_factor": 0.25791283513726104,
+    "target_rate": 0.017536355859709155,
+    "stop_rate": 0.11505560307955517,
+    "time_exit_rate": 0.8674080410607357,
+    "mean_win_bps": 41.81119261192357,
+    "mean_loss_bps": -45.68334382738271
+  },
+  "experiments": {
+    "logistic": {
+      "selection_classifier": {
+        "samples": 37320,
+        "positive_fraction": 0.22564308681672027,
+        "brier": 0.17201301849991676,
+        "constant_brier": 0.174808508162928,
+        "roc_auc": 0.6000559898305413,
+        "log_loss": 0.5256500195298142,
+        "accuracy_at_50": 0.7736602357984995
+      },
+      "thresholds": {
+        "0.45": {
+          "trades": 50,
+          "win_rate": 0.44,
+          "mean_net_bps": -50.352547307322304,
+          "mean_stress_bps": -69.80598939913003,
+          "profit_factor": 0.39147158804533977,
+          "target_rate": 0.12,
+          "stop_rate": 0.38,
+          "time_exit_rate": 0.5,
+          "mean_win_bps": 73.61870221104294,
+          "mean_loss_bps": -147.75852907175215
+        },
+        "0.5": {
+          "trades": 26,
+          "win_rate": 0.4230769230769231,
+          "mean_net_bps": -73.9123120006504,
+          "mean_stress_bps": -91.68043278731801,
+          "profit_factor": 0.3120160122652325,
+          "target_rate": 0.15384615384615385,
+          "stop_rate": 0.4230769230769231,
+          "time_exit_rate": 0.4230769230769231,
+          "mean_win_bps": 79.2311576922358,
+          "mean_loss_bps": -186.21752310876698
+        },
+        "0.55": {
+          "trades": 15,
+          "win_rate": 0.4666666666666667,
+          "mean_net_bps": -73.61401504426917,
+          "mean_stress_bps": -107.5109916609317,
+          "profit_factor": 0.3259218186989248,
+          "target_rate": 0.13333333333333333,
+          "stop_rate": 0.4,
+          "time_exit_rate": 0.4666666666666667,
+          "mean_win_bps": 76.27055202573881,
+          "mean_loss_bps": -204.76301123052616
+        },
+        "0.6": {
+          "trades": 7,
+          "win_rate": 0.5714285714285714,
+          "mean_net_bps": 11.376755112301979,
+          "mean_stress_bps": -3.8115105978079153,
+          "profit_factor": 1.3589094929545622,
+          "target_rate": 0.14285714285714285,
+          "stop_rate": 0.2857142857142857,
+          "time_exit_rate": 0.5714285714285714,
+          "mean_win_bps": 75.38102625609996,
+          "mean_loss_bps": -73.96227307942867
+        },
+        "0.65": {
+          "trades": 6,
+          "win_rate": 0.5,
+          "mean_net_bps": 6.4479712140386765,
+          "mean_stress_bps": -7.943807887712486,
+          "profit_factor": 1.1743583842295964,
+          "target_rate": 0.16666666666666666,
+          "stop_rate": 0.3333333333333333,
+          "time_exit_rate": 0.5,
+          "mean_win_bps": 86.85821550750602,
+          "mean_loss_bps": -73.96227307942867
+        },
+        "0.7": {
+          "trades": 4,
+          "win_rate": 0.25,
+          "mean_net_bps": -41.46726431176073,
+          "mean_stress_bps": -59.609260572615106,
+          "profit_factor": 0.25246097169514664,
+          "target_rate": 0.0,
+          "stop_rate": 0.5,
+          "time_exit_rate": 0.5,
+          "mean_win_bps": 56.01776199124304,
+          "mean_loss_bps": -73.96227307942867
+        },
+        "0.75": {
+          "trades": 4,
+          "win_rate": 0.25,
+          "mean_net_bps": -41.46726431176073,
+          "mean_stress_bps": -59.609260572615106,
+          "profit_factor": 0.25246097169514664,
+          "target_rate": 0.0,
+          "stop_rate": 0.5,
+          "time_exit_rate": 0.5,
+          "mean_win_bps": 56.01776199124304,
+          "mean_loss_bps": -73.96227307942867
+        },
+        "0.8": {
+          "trades": 2,
+          "win_rate": 0.0,
+          "mean_net_bps": -53.448553761260314,
+          "mean_stress_bps": -69.88466328017154,
+          "profit_factor": 0.0,
+          "target_rate": 0.0,
+          "stop_rate": 0.5,
+          "time_exit_rate": 0.5,
+          "mean_win_bps": null,
+          "mean_loss_bps": -53.448553761260314
+        }
+      }
+    },
+    "random_forest": {
+      "selection_classifier": {
+        "samples": 37320,
+        "positive_fraction": 0.22564308681672027,
+        "brier": 0.16903895130140395,
+        "constant_brier": 0.174808508162928,
+        "roc_auc": 0.6243786270541246,
+        "log_loss": 0.5154066688106033,
+        "accuracy_at_50": 0.7743569131832797
+      },
+      "thresholds": {
+        "0.45": {
+          "trades": 1,
+          "win_rate": 0.0,
+          "mean_net_bps": -1.2889635577067386,
+          "mean_stress_bps": -21.193353810571644,
+          "profit_factor": 0.0,
+          "target_rate": 0.0,
+          "stop_rate": 0.0,
+          "time_exit_rate": 1.0,
+          "mean_win_bps": null,
+          "mean_loss_bps": -1.2889635577067386
+        },
+        "0.5": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.55": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.6": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.65": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.7": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.75": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.8": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        }
+      }
+    },
+    "hist_gradient_boosting": {
+      "selection_classifier": {
+        "samples": 37320,
+        "positive_fraction": 0.22564308681672027,
+        "brier": 0.16974183949089788,
+        "constant_brier": 0.174808508162928,
+        "roc_auc": 0.6170099049641085,
+        "log_loss": 0.5177088012330604,
+        "accuracy_at_50": 0.7740621650589496
+      },
+      "thresholds": {
+        "0.45": {
+          "trades": 8,
+          "win_rate": 0.125,
+          "mean_net_bps": -181.0136350715536,
+          "mean_stress_bps": -197.65089122051592,
+          "profit_factor": 0.02320369807721967,
+          "target_rate": 0.0,
+          "stop_rate": 0.5,
+          "time_exit_rate": 0.5,
+          "mean_win_bps": 34.399685812016045,
+          "mean_loss_bps": -211.78696662634923
+        },
+        "0.5": {
+          "trades": 3,
+          "win_rate": 0.0,
+          "mean_net_bps": -60.69402330250709,
+          "mean_stress_bps": -80.6645818650783,
+          "profit_factor": 0.0,
+          "target_rate": 0.0,
+          "stop_rate": 0.3333333333333333,
+          "time_exit_rate": 0.6666666666666666,
+          "mean_win_bps": null,
+          "mean_loss_bps": -60.69402330250709
+        },
+        "0.55": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.6": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.65": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.7": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.75": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        },
+        "0.8": {
+          "trades": 0,
+          "win_rate": null,
+          "mean_net_bps": null,
+          "mean_stress_bps": null,
+          "profit_factor": null,
+          "target_rate": null,
+          "stop_rate": null,
+          "time_exit_rate": null,
+          "mean_win_bps": null,
+          "mean_loss_bps": null
+        }
+      }
+    }
+  },
+  "selected": null,
+  "approved_for_trading": false,
+  "limits": [
+    "Binance OHLCV only; no CoinDCX execution validation.",
+    "Fixed 30m exit proxy; not adaptive v2/near-target trailing, live scanner or portfolio replay.",
+    "No historical book, actual funding, exact fees, leverage, liquidation or exchange minimums.",
+    "Candidate labels overlap and models may see correlated symbols; policy counts restrict overlapping entries.",
+    "No account-equity returns, no real-money or deployment approval. Final holdout cannot be reused for tuning."
+  ],
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "sklearn": "1.8.0"
+  },
+  "selection_decision": "Abstain: no model/threshold met the predeclared validation gate.",
+  "elapsed_seconds": 29.66
+}

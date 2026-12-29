@@ -1,0 +1,530 @@
+{
+  "source": "binance_usdm_futures_official_archive",
+  "interval_seconds": 300,
+  "requested_symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT"
+  ],
+  "requested_months": [
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12"
+  ],
+  "records": [
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-01",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-01.zip",
+      "sha256": "0c99422d64fa3cc58564cf77969fc5a96d6f44783c79ecfcf94b103753bf7570",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1735689600,
+      "last_ts": 1738367700
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-02",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-02.zip",
+      "sha256": "fdd6fb92b75bae5c02dd583b5be44ca6673d1807ce4b0c08160d3c5cf7677a46",
+      "rows": 8064,
+      "missing_bars": 0,
+      "first_ts": 1738368000,
+      "last_ts": 1740786900
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-03",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-03.zip",
+      "sha256": "46f83773b9cec38a09be429727a5a300ccca6d11c8e8ca5fa9545fad6eda131f",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1740787200,
+      "last_ts": 1743465300
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-04",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-04.zip",
+      "sha256": "9eda69fd858e9ced7e72cfbb75bffe34458763c37c8ee73910e572b4baba21ed",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1743465600,
+      "last_ts": 1746057300
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-05",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-05.zip",
+      "sha256": "073da284f178e72777abbfbcf79faa99fcf77bd69c4a678938abbf6cd7d14f5b",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1746057600,
+      "last_ts": 1748735700
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-06",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-06.zip",
+      "sha256": "da39c04e24a90c87406b9030e1aaf376655ad59d4bc0496f38e4162a9babf514",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1748736000,
+      "last_ts": 1751327700
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-07",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-07.zip",
+      "sha256": "2cea4750d51d9c064d674ec8d0d8d1f39448960284272fdc74698562c873bf0f",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1751328000,
+      "last_ts": 1754006100
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-08",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-08.zip",
+      "sha256": "7f78f6f88ae1946f8bd8312a37d1d74b24e24d6b13bc37d2909ad7c8c0c7e9ae",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1754006400,
+      "last_ts": 1756684500
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-09",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-09.zip",
+      "sha256": "dbfb8bc2f9343107c7a702acd6919d77060a8f7ea4b25359c71e5fc018a85209",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1756684800,
+      "last_ts": 1759276500
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-10",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-10.zip",
+      "sha256": "fab262ca4318f8f65164ae33a020458439adc6f7bc2e59bbfce1886118d05a48",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1759276800,
+      "last_ts": 1761954900
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-11",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-11.zip",
+      "sha256": "2759d4be0fe68cc2be3d4d91940fcd95abc69f0c31f25d0b6cb5e0629c625d2d",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1761955200,
+      "last_ts": 1764546900
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-12",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-12.zip",
+      "sha256": "0e923a3d2ac4f6711d8c841220f4e5d2e479c1bdb40b41515eb250e16808304f",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1764547200,
+      "last_ts": 1767225300
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-01",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-01.zip",
+      "sha256": "eca9862b43bf3acaf341334d1b2297f800e62ba083ebdd063fc3e01d1c3416cf",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1735689600,
+      "last_ts": 1738367700
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-02",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-02.zip",
+      "sha256": "fd6d5b1919b937798227d73f96ee87c33f0181dd279df4652f2c626344ced507",
+      "rows": 8064,
+      "missing_bars": 0,
+      "first_ts": 1738368000,
+      "last_ts": 1740786900
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-03",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-03.zip",
+      "sha256": "9f73747db3c7dd2e48574ddb8696dd2a7b685760ffc62a735d04b758afd09d8b",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1740787200,
+      "last_ts": 1743465300
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-04",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-04.zip",
+      "sha256": "08402491b8db2e1e7dcb20cef48fb670706640f1ba5345b366de3522a57d3782",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1743465600,
+      "last_ts": 1746057300
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-05",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-05.zip",
+      "sha256": "478f3a5333295e8a28864ed3561f5597acdc9d2017077d2e9850ea30e435d2a6",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1746057600,
+      "last_ts": 1748735700
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-06",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-06.zip",
+      "sha256": "a546295240e8786b3f48670ae5e24f79381b338af97ed904de02adc73c03ce83",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1748736000,
+      "last_ts": 1751327700
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-07",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-07.zip",
+      "sha256": "fd2af89a8b6dfddd3a2769bb5bd0244454340487a513ba99c86bb7425979c4d6",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1751328000,
+      "last_ts": 1754006100
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-08",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-08.zip",
+      "sha256": "f2d7687eecda432ce840b1320f868f56ab9ea0c2304b5fc83cefc5684696b344",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1754006400,
+      "last_ts": 1756684500
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-09",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-09.zip",
+      "sha256": "71ee9f99652c07dcea827cd8f870cce49e77203d4c938f80b1c15ac9a4cef473",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1756684800,
+      "last_ts": 1759276500
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-10",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-10.zip",
+      "sha256": "597747fb89e6a6d2ed8029663a7f6310a5b8044b756cc59f4ce83dd3c34e95b2",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1759276800,
+      "last_ts": 1761954900
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-11",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-11.zip",
+      "sha256": "49d6fe077f2f2da4febe18952866ff1b607d72a390306cd9fc74863dbfde4b89",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1761955200,
+      "last_ts": 1764546900
+    },
+    {
+      "symbol": "ETHUSDT",
+      "month": "2025-12",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDT/5m/ETHUSDT-5m-2025-12.zip",
+      "sha256": "0723e20236ff44ecc65bc98b7e344fe6d1bcefd204e72684054064c295ca5c5e",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1764547200,
+      "last_ts": 1767225300
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-01",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-01.zip",
+      "sha256": "5e746585b0da377582ab9fd3d9926c00dd6bf9708e4ff0963ac69a467fc3ad01",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1735689600,
+      "last_ts": 1738367700
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-02",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-02.zip",
+      "sha256": "949401dc2bb45a2129724f76980ac7bf1b727dbd99c11ba2a00dbe5dd1e2d5d7",
+      "rows": 8064,
+      "missing_bars": 0,
+      "first_ts": 1738368000,
+      "last_ts": 1740786900
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-03",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-03.zip",
+      "sha256": "8cd26ec13a57b7c00b8d7b1841897b3a7cebdf5e3b8a3597eceedf6d2d4acf36",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1740787200,
+      "last_ts": 1743465300
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-04",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-04.zip",
+      "sha256": "195ff9c242b05b31f57fa26deb539ced27bf073b18f64f46f42c7fc6ff5ada0a",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1743465600,
+      "last_ts": 1746057300
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-05",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-05.zip",
+      "sha256": "7529a74ab947967b3e197b19bae8f2f8a44b5631e356613317e6e074e7b57770",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1746057600,
+      "last_ts": 1748735700
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-06",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-06.zip",
+      "sha256": "556c4bf5500f8e38cadd89239cf1b8f7cf84c66846e17d783b7e7d3f691978f3",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1748736000,
+      "last_ts": 1751327700
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-07",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-07.zip",
+      "sha256": "7c3e09670eaa371e8575989bab8c0e73552f44ff390743ab9bea85550f0643ed",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1751328000,
+      "last_ts": 1754006100
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-08",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-08.zip",
+      "sha256": "e3e36ffade2e1919d2e07bbccaa291f9f00b1ad0c2059df167c7a42181dd7860",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1754006400,
+      "last_ts": 1756684500
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-09",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-09.zip",
+      "sha256": "4de20e68d09fb85ac8c33aeeb47fa923690c9d9f15a598ff66c8001e36ff3bc9",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1756684800,
+      "last_ts": 1759276500
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-10",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-10.zip",
+      "sha256": "e218797f9e469136e06517289ebadff27a29a0cfe62209bd6bc3e006c54c422f",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1759276800,
+      "last_ts": 1761954900
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-11",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-11.zip",
+      "sha256": "e1195984b59422e96b41327e37b4393cdec94c8afeadd9948e6e992b1e44ffc2",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1761955200,
+      "last_ts": 1764546900
+    },
+    {
+      "symbol": "SOLUSDT",
+      "month": "2025-12",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/SOLUSDT/5m/SOLUSDT-5m-2025-12.zip",
+      "sha256": "9caad04f478be09d9e71d51c7d0c1914c7dd5d93ab615f48d98d64593b386ae5",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1764547200,
+      "last_ts": 1767225300
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-01",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-01.zip",
+      "sha256": "2ef9a36345dc39f866342ac38d0a5ccf1ca5abc4bf9832b01ca7da6d7713c134",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1735689600,
+      "last_ts": 1738367700
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-02",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-02.zip",
+      "sha256": "be6168df3f10489a7fa4f5a027852a2143116a66e581ff78c800c9c93d65f0ab",
+      "rows": 8064,
+      "missing_bars": 0,
+      "first_ts": 1738368000,
+      "last_ts": 1740786900
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-03",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-03.zip",
+      "sha256": "eb1664e591ef679f77866c86d507d9ae037f0b5c57e5c76065f06f3566c0cf85",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1740787200,
+      "last_ts": 1743465300
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-04",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-04.zip",
+      "sha256": "5ac75e26b0eca00ceb65fcd6ee9259166cbf46d0800f88064e06b588dee82824",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1743465600,
+      "last_ts": 1746057300
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-05",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-05.zip",
+      "sha256": "d7d9a608b3871a762c43df0a210bbf0fe529f8a9d7a5a482ba0cf41c9f1caace",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1746057600,
+      "last_ts": 1748735700
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-06",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-06.zip",
+      "sha256": "49804ab782f8245ac3d91b206aa06960bc5a6ebedca84f7a994bb4e582284e6a",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1748736000,
+      "last_ts": 1751327700
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-07",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-07.zip",
+      "sha256": "5869b00e6f64a8fa848ebd80b0383d34b7ee72e3335ec47a0501c8b4251679f2",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1751328000,
+      "last_ts": 1754006100
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-08",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-08.zip",
+      "sha256": "85be15dac005103b9ad573633474cda084eecb93d6b6e5c0a959fa23b0a2ba72",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1754006400,
+      "last_ts": 1756684500
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-09",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-09.zip",
+      "sha256": "5c3b186e6b1f28cad3b11f0fe87d21c4a75d43a47f24c91be030cf4c99c12931",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1756684800,
+      "last_ts": 1759276500
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-10",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-10.zip",
+      "sha256": "55ebcdb4149379434796d0cd8c8c3c498233a5ad2b19e240d29b717378829d04",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1759276800,
+      "last_ts": 1761954900
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-11",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-11.zip",
+      "sha256": "3fd9fa3976726a95cd774f5f2cec7c2cbfc56c152e9f9f5425c6f70e42cdd279",
+      "rows": 8640,
+      "missing_bars": 0,
+      "first_ts": 1761955200,
+      "last_ts": 1764546900
+    },
+    {
+      "symbol": "XRPUSDT",
+      "month": "2025-12",
+      "source_url": "https://data.binance.vision/data/futures/um/monthly/klines/XRPUSDT/5m/XRPUSDT-5m-2025-12.zip",
+      "sha256": "2cbffc01c05d216978cd5a48ff5073d8b7d622906b5d46b658e3be8d93d443fe",
+      "rows": 8928,
+      "missing_bars": 0,
+      "first_ts": 1764547200,
+      "last_ts": 1767225300
+    }
+  ],
+  "files": {
+    "BTCUSDT": {
+      "file": "BTCUSDT.csv",
+      "rows": 105120,
+      "sha256": "3c87de7ee31e6bba9fcadf5848886d9971ab978c8ae2ad22355608f08f117728"
+    },
+    "ETHUSDT": {
+      "file": "ETHUSDT.csv",
+      "rows": 105120,
+      "sha256": "1dfad00fdfbc9e407165a2d0ebd9c1eaa626ee9f84a68d6803d7e0eedc5b6abe"
+    },
+    "SOLUSDT": {
+      "file": "SOLUSDT.csv",
+      "rows": 105120,
+      "sha256": "cce76dcdb14352138e775145a7dd97d2f095152818194cb3ed55403cc2d73667"
+    },
+    "XRPUSDT": {
+      "file": "XRPUSDT.csv",
+      "rows": 105120,
+      "sha256": "4beb37f0b1109a4388a07cb42b258f7b23ff314af9c3e7f5fcd98441c1692d84"
+    }
+  },
+  "collected_utc": "2026-12-29T09:23:01.054497+00:00",
+  "limitation": "Checksums verify archive integrity, not profitability or CoinDCX execution equivalence."
+}
