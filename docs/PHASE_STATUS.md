@@ -119,3 +119,13 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
   and identical frozen experiment rerun; 15 research + 69 backend tests passed.
   No selected model artifact, no promotion or production edits. Results and
   reproducibility steps in `research_lab/WAVE2.md` and `research_lab/results/`.
+
+### Integrated ML research dashboard (read-only)
+- Both completed lab studies now ship in the main application, with an authenticated
+  ML Research page, source coverage, baseline-only holdout metrics, selection
+  breakdowns and limitations. No model is approved or active.
+- Packaged reports are read on demand with source-manifest digest and source/version
+  checks. Missing or invalid reports are explicitly unavailable. Offline training
+  dependencies, historical raw data and fitted models are not deployed.
+- No execution, worker, allocation, risk limits, paper account or strategy changes.
+  Only the API container needs rebuilding/recreating for this update.

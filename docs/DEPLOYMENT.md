@@ -33,3 +33,16 @@ With a flat, paused public-paper account and no frozen validation experiment, ru
 **Opt-in paper policy v2:** Pause paper entries in the UI and wait for existing positions to close normally. From the production repository after fast-forwarding to the release, run `sh infra/enable_paper_policy_v2.sh`. It refuses if positions remain or a prospective experiment is frozen. It backs up and rebuilds API, worker and intelligence while preserving the shared data volume. A prior worker lease can delay new scans for up to 15 minutes; do not delete it. Verify API health, fresh worker/cycle timestamps, connected quote feed, `paper_policy_v2=true`, two-position limit and paused state before manually resuming paper entries. No live trading.
 
 The current combined policy-v2 script also enables `QUANTAI_ADAPTIVE_ALLOCATOR=true`. After restart and a fresh worker cycle, verify the Guardian shows dynamic allocation (up to 18% target), the Opportunity scanner shows cohort rankings when eligible signals arrive, and the two-slot limit remains active. Compare only post-upgrade results when assessing this new experimental policy; archived strategy-lab reports are not allocator validation.
+
+### ML Research page
+The ML Research page displays the two completed offline experiments. It requires
+the normal server token, and never runs training on the VM. Update from the main
+branch and rebuild/recreate **only** the API service:
+```sh
+cd /opt/QuantAI
+git pull --ff-only origin main
+docker compose -f compose.prod.yaml build api
+docker compose -f compose.prod.yaml up -d --no-deps api
+docker compose -f compose.prod.yaml ps api worker
+```
+No changes to paper entries, portfolio data or worker leases are required.

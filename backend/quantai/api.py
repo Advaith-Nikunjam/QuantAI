@@ -9,7 +9,7 @@ from .market import FRAMES
 from .research import run_archived
 from .strategies import VERSIONS,annotations
 from .market import Candle,dec
-from . import intelligence,validation
+from . import intelligence,validation,ml_research
 
 def create_app(cfg=None):
     cfg=cfg or Config();store=Store(cfg)
@@ -45,6 +45,9 @@ def create_app(cfg=None):
         authorize(request,authorization)
         with store.tx() as c:store.set(c,"paused",str(body.paused).lower())
         return {"paused":body.paused,"mode":"paper"}
+    @app.get("/api/ml-research")
+    def ml_research_catalog(request:Request,authorization:str|None=Header(None)):
+        authorize(request,authorization);return ml_research.catalog()
     @app.get("/api/research")
     def research(request:Request,authorization:str|None=Header(None)):
         authorize(request,authorization);return {"versions":VERSIONS,"reports":store.reports(),"running":research_lock.locked(),"active":cfg.strategy}
