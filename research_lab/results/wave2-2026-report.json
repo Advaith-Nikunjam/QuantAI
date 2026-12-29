@@ -1,0 +1,1657 @@
+{
+  "version": "expected-net-r-wave2-v1",
+  "source_manifest_sha256": "4d75c51c7b324922b7b47247b368cfb2529ddecbd070616c31f10e8c3825675e",
+  "input": {
+    "BTCUSDT": {
+      "candles": 96192,
+      "candidates": 33964
+    },
+    "ETHUSDT": {
+      "candles": 96192,
+      "candidates": 34300
+    },
+    "SOLUSDT": {
+      "candles": 96192,
+      "candidates": 36205
+    },
+    "XRPUSDT": {
+      "candles": 96192,
+      "candidates": 36980
+    },
+    "BNBUSDT": {
+      "candles": 96192,
+      "candidates": 36550
+    },
+    "ADAUSDT": {
+      "candles": 96192,
+      "candidates": 34774
+    },
+    "DOGEUSDT": {
+      "candles": 96192,
+      "candidates": 36200
+    },
+    "LINKUSDT": {
+      "candles": 96192,
+      "candidates": 38702
+    },
+    "AVAXUSDT": {
+      "candles": 96192,
+      "candidates": 38753
+    },
+    "DOTUSDT": {
+      "candles": 96192,
+      "candidates": 34579
+    },
+    "LTCUSDT": {
+      "candles": 96192,
+      "candidates": 37118
+    },
+    "BCHUSDT": {
+      "candles": 96192,
+      "candidates": 38012
+    }
+  },
+  "candidate_rows": 436137,
+  "train_fit_rows": 150000,
+  "split_bounds_utc": [
+    "2026-01-01",
+    "2026-06-01",
+    "2026-07-01",
+    "2026-09-01",
+    "2026-10-01",
+    "2026-12-01"
+  ],
+  "splits": [
+    {
+      "window": "train",
+      "rows": 194942,
+      "first": 1767255900,
+      "last": 1780260900,
+      "max_label_end": 1780271700
+    },
+    {
+      "window": "calibration",
+      "rows": 39825,
+      "first": 1780282800,
+      "last": 1782852900,
+      "max_label_end": 1782863700
+    },
+    {
+      "window": "selection_a",
+      "rows": 78354,
+      "first": 1782874800,
+      "last": 1788209700,
+      "max_label_end": 1788220500
+    },
+    {
+      "window": "selection_b",
+      "rows": 39961,
+      "first": 1788231600,
+      "last": 1790801700,
+      "max_label_end": 1790812500
+    },
+    {
+      "window": "final_holdout",
+      "rows": 81761,
+      "first": 1790823600,
+      "last": 1796072100,
+      "max_label_end": 1796082900
+    }
+  ],
+  "feature_names": [
+    "side",
+    "strength",
+    "agreement",
+    "trend",
+    "momentum",
+    "deviation",
+    "atr",
+    "volume_ratio",
+    "breakout",
+    "range_position",
+    "range_width",
+    "range_compression",
+    "ret_1",
+    "ret_12",
+    "ret_24",
+    "rsi",
+    "macd",
+    "macd_change",
+    "body",
+    "upper_wick",
+    "lower_wick",
+    "entry_move",
+    "hour_sin",
+    "hour_cos",
+    "strategy_baseline",
+    "strategy_trend",
+    "strategy_momentum",
+    "strategy_reversion",
+    "strategy_ensemble",
+    "close_vs_prior_max",
+    "close_vs_prior_min",
+    "volatility_change",
+    "range_overlap",
+    "body_rejection",
+    "trend_1h",
+    "trend_4h",
+    "double_top_proximity",
+    "double_bottom_proximity",
+    "signed_volume_pressure",
+    "utc_weekend"
+  ],
+  "base_friction": {
+    "fee": 0.00059,
+    "slip": 0.0007,
+    "funding": 0.0001
+  },
+  "stress_friction": {
+    "fee": 0.000885,
+    "slip": 0.0014,
+    "funding": 0.0002
+  },
+  "selection_gate": {
+    "min_trades_each": 100,
+    "min_symbols": 4,
+    "max_symbol_fraction": 0.4,
+    "requires": "positive net R vs V2 baseline and positive cost-stress 95% lower bound in both disjoint selection windows"
+  },
+  "thresholds": [
+    0.0,
+    0.025,
+    0.05,
+    0.1,
+    0.2,
+    0.3
+  ],
+  "v2_baseline_selection": [
+    {
+      "trades": 1670,
+      "symbols": 12,
+      "largest_symbol_fraction": 0.12874251497005987,
+      "mean_r": -0.2661326339435487,
+      "mean_stress_r": -0.4556482150664992,
+      "mean_net_bps": -28.422965305170994,
+      "mean_stress_bps": -48.66322936910212,
+      "win_rate": 0.16107784431137726,
+      "profit_factor_r": 0.16342869311110986,
+      "total_r": -444.4414986857263,
+      "max_closed_r_drawdown": 444.6118686653723,
+      "target_rate": 0.011377245508982036,
+      "stop_rate": 0.10119760479041916,
+      "time_rate": 0.8874251497005988,
+      "stress_r_block_lower_95": -0.4752972232706574
+    },
+    {
+      "trades": 803,
+      "symbols": 12,
+      "largest_symbol_fraction": 0.16313823163138233,
+      "mean_r": -0.265745458780793,
+      "mean_stress_r": -0.45606499856639765,
+      "mean_net_bps": -28.381614997788684,
+      "mean_stress_bps": -48.70774184689125,
+      "win_rate": 0.2403486924034869,
+      "profit_factor_r": 0.2760952529916684,
+      "total_r": -213.39360340097676,
+      "max_closed_r_drawdown": 214.15338361708683,
+      "target_rate": 0.038605230386052306,
+      "stop_rate": 0.2129514321295143,
+      "time_rate": 0.7484433374844334,
+      "stress_r_block_lower_95": -0.510518425708239
+    }
+  ],
+  "experiments": {
+    "v2_proxy": {
+      "unfiltered_selection": [
+        {
+          "trades": 1670,
+          "symbols": 12,
+          "largest_symbol_fraction": 0.12874251497005987,
+          "mean_r": -0.2661326339435487,
+          "mean_stress_r": -0.4556482150664992,
+          "mean_net_bps": -28.422965305170994,
+          "mean_stress_bps": -48.66322936910212,
+          "win_rate": 0.16107784431137726,
+          "profit_factor_r": 0.16342869311110986,
+          "total_r": -444.4414986857263,
+          "max_closed_r_drawdown": 444.6118686653723,
+          "target_rate": 0.011377245508982036,
+          "stop_rate": 0.10119760479041916,
+          "time_rate": 0.8874251497005988,
+          "stress_r_block_lower_95": -0.4752972232706574
+        },
+        {
+          "trades": 803,
+          "symbols": 12,
+          "largest_symbol_fraction": 0.16313823163138233,
+          "mean_r": -0.265745458780793,
+          "mean_stress_r": -0.45606499856639765,
+          "mean_net_bps": -28.381614997788684,
+          "mean_stress_bps": -48.70774184689125,
+          "win_rate": 0.2403486924034869,
+          "profit_factor_r": 0.2760952529916684,
+          "total_r": -213.39360340097676,
+          "max_closed_r_drawdown": 214.15338361708683,
+          "target_rate": 0.038605230386052306,
+          "stop_rate": 0.2129514321295143,
+          "time_rate": 0.7484433374844334,
+          "stress_r_block_lower_95": -0.510518425708239
+        }
+      ],
+      "models": {
+        "ridge": {
+          "calibration": {
+            "slope": 0.9322326183319092,
+            "offset": -0.017979925259867746
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2592258986940917,
+              "mean_predicted_r": -0.2555419272698664,
+              "rmse": 0.415492151930184,
+              "constant_rmse": 0.4164007255168253,
+              "mae": 0.27840258958454145,
+              "pearson": 0.06823649226807586
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.2883618143825432,
+              "mean_predicted_r": -0.27104863549432406,
+              "rmse": 0.5060564081975933,
+              "constant_rmse": 0.50658661331767,
+              "mae": 0.36605656939863696,
+              "pearson": 0.04875539868948725
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 2,
+                "symbols": 1,
+                "largest_symbol_fraction": 1.0,
+                "mean_r": -0.3342111474498588,
+                "mean_stress_r": -0.5205206552030041,
+                "mean_net_bps": -35.69375054764491,
+                "mean_stress_bps": -55.59160597568082,
+                "win_rate": 0.0,
+                "profit_factor_r": 0.0,
+                "total_r": -0.6684222948997176,
+                "max_closed_r_drawdown": 0.6684222948997176,
+                "target_rate": 0.0,
+                "stop_rate": 0.0,
+                "time_rate": 1.0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 2,
+                "symbols": 1,
+                "largest_symbol_fraction": 1.0,
+                "mean_r": -0.3342111474498588,
+                "mean_stress_r": -0.5205206552030041,
+                "mean_net_bps": -35.69375054764491,
+                "mean_stress_bps": -55.59160597568082,
+                "win_rate": 0.0,
+                "profit_factor_r": 0.0,
+                "total_r": -0.6684222948997176,
+                "max_closed_r_drawdown": 0.6684222948997176,
+                "target_rate": 0.0,
+                "stop_rate": 0.0,
+                "time_rate": 1.0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 2,
+                "symbols": 1,
+                "largest_symbol_fraction": 1.0,
+                "mean_r": -0.3342111474498588,
+                "mean_stress_r": -0.5205206552030041,
+                "mean_net_bps": -35.69375054764491,
+                "mean_stress_bps": -55.59160597568082,
+                "win_rate": 0.0,
+                "profit_factor_r": 0.0,
+                "total_r": -0.6684222948997176,
+                "max_closed_r_drawdown": 0.6684222948997176,
+                "target_rate": 0.0,
+                "stop_rate": 0.0,
+                "time_rate": 1.0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 1,
+                "symbols": 1,
+                "largest_symbol_fraction": 1.0,
+                "mean_r": -0.3463803801153564,
+                "mean_stress_r": -0.5321029176636961,
+                "mean_net_bps": -36.993424596320054,
+                "mean_stress_bps": -56.82859160648273,
+                "win_rate": 0.0,
+                "profit_factor_r": 0.0,
+                "total_r": -0.3463803801153564,
+                "max_closed_r_drawdown": 0.3463803801153564,
+                "target_rate": 0.0,
+                "stop_rate": 0.0,
+                "time_rate": 1.0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "random_forest": {
+          "calibration": {
+            "slope": 0.7093426394273592,
+            "offset": -0.08234250224635345
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2592258986940917,
+              "mean_predicted_r": -0.26632796198926584,
+              "rmse": 0.41540171633679795,
+              "constant_rmse": 0.4164007255168253,
+              "mae": 0.2779334143136258,
+              "pearson": 0.07043921802061594
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.2883618143825432,
+              "mean_predicted_r": -0.2723233195517952,
+              "rmse": 0.506192419379544,
+              "constant_rmse": 0.50658661331767,
+              "mae": 0.36559882203348437,
+              "pearson": 0.0402698094248921
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 1,
+                "symbols": 1,
+                "largest_symbol_fraction": 1.0,
+                "mean_r": -0.3449682773472782,
+                "mean_stress_r": -0.530693206691644,
+                "mean_net_bps": -36.8426120206893,
+                "mean_stress_bps": -56.67803447466757,
+                "win_rate": 0.0,
+                "profit_factor_r": 0.0,
+                "total_r": -0.3449682773472782,
+                "max_closed_r_drawdown": 0.3449682773472782,
+                "target_rate": 0.0,
+                "stop_rate": 0.0,
+                "time_rate": 1.0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "hist_gradient_boosting": {
+          "calibration": {
+            "slope": 0.34653567839212396,
+            "offset": -0.18128807332564295
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2592258986940917,
+              "mean_predicted_r": -0.27040404129621737,
+              "rmse": 0.4159142950045121,
+              "constant_rmse": 0.4164007255168253,
+              "mae": 0.2786401230406335,
+              "pearson": 0.05477572375328357
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.2883618143825432,
+              "mean_predicted_r": -0.27404179709590964,
+              "rmse": 0.5061216103733466,
+              "constant_rmse": 0.50658661331767,
+              "mae": 0.36601337233735254,
+              "pearson": 0.02819957039233161
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "xgboost": {
+          "calibration": {
+            "slope": 0.5911852717399597,
+            "offset": -0.11508597968510731
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2592258986940917,
+              "mean_predicted_r": -0.2677255696599594,
+              "rmse": 0.4155611972244967,
+              "constant_rmse": 0.4164007255168253,
+              "mae": 0.27831504165736415,
+              "pearson": 0.06759247779217352
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.2883618143825432,
+              "mean_predicted_r": -0.27330269789519585,
+              "rmse": 0.5059880857914546,
+              "constant_rmse": 0.50658661331767,
+              "mae": 0.36578833205477546,
+              "pearson": 0.03857079931977934
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "lightgbm": {
+          "calibration": {
+            "slope": 0.44205026383433876,
+            "offset": -0.15568422497391504
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2592258986940917,
+              "mean_predicted_r": -0.27014977070381246,
+              "rmse": 0.4155139262153231,
+              "constant_rmse": 0.4164007255168253,
+              "mae": 0.2783466678745271,
+              "pearson": 0.0751867135851586
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.2883618143825432,
+              "mean_predicted_r": -0.273923888603877,
+              "rmse": 0.5060323396550579,
+              "constant_rmse": 0.50658661331767,
+              "mae": 0.36595090002375086,
+              "pearson": 0.031814878866884035
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        }
+      }
+    },
+    "atr_60": {
+      "unfiltered_selection": [
+        {
+          "trades": 2309,
+          "symbols": 12,
+          "largest_symbol_fraction": 0.13772195755738414,
+          "mean_r": -0.3057922865878664,
+          "mean_stress_r": -0.5197229038049734,
+          "mean_net_bps": -28.62479834661902,
+          "mean_stress_bps": -48.6199710377363,
+          "win_rate": 0.22477262884365526,
+          "profit_factor_r": 0.237074380298155,
+          "total_r": -706.0743897313835,
+          "max_closed_r_drawdown": 707.9349735323983,
+          "target_rate": 0.031182330012992636,
+          "stop_rate": 0.19359029883066262,
+          "time_rate": 0.7752273711563448,
+          "stress_r_block_lower_95": -0.5480595245901408
+        },
+        {
+          "trades": 1096,
+          "symbols": 12,
+          "largest_symbol_fraction": 0.1478102189781022,
+          "mean_r": -0.3082512333256018,
+          "mean_stress_r": -0.5030284431893647,
+          "mean_net_bps": -33.01275200374962,
+          "mean_stress_bps": -53.54566115521802,
+          "win_rate": 0.26916058394160586,
+          "profit_factor_r": 0.284055371973354,
+          "total_r": -337.84335172485953,
+          "max_closed_r_drawdown": 338.09631193457375,
+          "target_rate": 0.035583941605839414,
+          "stop_rate": 0.2645985401459854,
+          "time_rate": 0.6998175182481752,
+          "stress_r_block_lower_95": -0.527895357128412
+        }
+      ],
+      "models": {
+        "ridge": {
+          "calibration": {
+            "slope": 0.22840073704719543,
+            "offset": -0.21574723429164921
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.29831711503079283,
+              "mean_predicted_r": -0.28473021772900714,
+              "rmse": 0.5445418605022303,
+              "constant_rmse": 0.5448428411387451,
+              "mae": 0.4126356115405624,
+              "pearson": 0.04678094309371987
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.30454849630748687,
+              "mean_predicted_r": -0.28077353855700754,
+              "rmse": 0.6118262227161272,
+              "constant_rmse": 0.612381827537708,
+              "mae": 0.4829290121475037,
+              "pearson": 0.07441335995343297
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "random_forest": {
+          "calibration": {
+            "slope": 0.0,
+            "offset": -0.28026903874359166
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.29831711503079283,
+              "mean_predicted_r": -0.2802690387435916,
+              "rmse": 0.54511669456039,
+              "constant_rmse": 0.5448428411387451,
+              "mae": 0.41339390084004585,
+              "pearson": null
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.30454849630748687,
+              "mean_predicted_r": -0.28026903874359155,
+              "rmse": 0.6127559632320496,
+              "constant_rmse": 0.612381827537708,
+              "mae": 0.4836459770291881,
+              "pearson": null
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "hist_gradient_boosting": {
+          "calibration": {
+            "slope": 0.048655369644129254,
+            "offset": -0.2663260710115235
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.29831711503079283,
+              "mean_predicted_r": -0.28095400239794943,
+              "rmse": 0.5449285481009889,
+              "constant_rmse": 0.5448428411387451,
+              "mae": 0.41320969135718716,
+              "pearson": 0.04865615055797278
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.30454849630748687,
+              "mean_predicted_r": -0.2800808509630036,
+              "rmse": 0.6125099256545341,
+              "constant_rmse": 0.612381827537708,
+              "mae": 0.4834292447993433,
+              "pearson": 0.059618723991520135
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "xgboost": {
+          "calibration": {
+            "slope": 0.03632974252104759,
+            "offset": -0.26996057375452553
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.29831711503079283,
+              "mean_predicted_r": -0.280904401294834,
+              "rmse": 0.544986237333386,
+              "constant_rmse": 0.5448428411387451,
+              "mae": 0.413253110716862,
+              "pearson": 0.05210881743155934
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.30454849630748687,
+              "mean_predicted_r": -0.2802502478290101,
+              "rmse": 0.6125850515850955,
+              "constant_rmse": 0.612381827537708,
+              "mae": 0.48349209913488866,
+              "pearson": 0.06382691965537729
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "lightgbm": {
+          "calibration": {
+            "slope": 0.0,
+            "offset": -0.28026903874359166
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.29831711503079283,
+              "mean_predicted_r": -0.2802690387435916,
+              "rmse": 0.54511669456039,
+              "constant_rmse": 0.5448428411387451,
+              "mae": 0.41339390084004585,
+              "pearson": null
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.30454849630748687,
+              "mean_predicted_r": -0.28026903874359155,
+              "rmse": 0.6127559632320496,
+              "constant_rmse": 0.612381827537708,
+              "mae": 0.4836459770291881,
+              "pearson": null
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        }
+      }
+    },
+    "atr_180": {
+      "unfiltered_selection": [
+        {
+          "trades": 904,
+          "symbols": 12,
+          "largest_symbol_fraction": 0.13163716814159293,
+          "mean_r": -0.2656247618513836,
+          "mean_stress_r": -0.4470304709170671,
+          "mean_net_bps": -30.575032019915138,
+          "mean_stress_bps": -51.139861719144676,
+          "win_rate": 0.290929203539823,
+          "profit_factor_r": 0.39838212474665347,
+          "total_r": -240.12478471365077,
+          "max_closed_r_drawdown": 243.93011172272037,
+          "target_rate": 0.06526548672566372,
+          "stop_rate": 0.3075221238938053,
+          "time_rate": 0.6272123893805309,
+          "stress_r_block_lower_95": -0.5063504675211585
+        },
+        {
+          "trades": 434,
+          "symbols": 12,
+          "largest_symbol_fraction": 0.1497695852534562,
+          "mean_r": -0.24990592009001913,
+          "mean_stress_r": -0.4360150010855815,
+          "mean_net_bps": -31.894596666934184,
+          "mean_stress_bps": -55.159710759379735,
+          "win_rate": 0.32027649769585254,
+          "profit_factor_r": 0.4707001975255187,
+          "total_r": -108.45916931906831,
+          "max_closed_r_drawdown": 110.45200667840687,
+          "target_rate": 0.08755760368663594,
+          "stop_rate": 0.35944700460829493,
+          "time_rate": 0.5529953917050692,
+          "stress_r_block_lower_95": -0.4714415130000576
+        }
+      ],
+      "models": {
+        "ridge": {
+          "calibration": {
+            "slope": 0.0,
+            "offset": -0.2805385526559642
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2625615249811514,
+              "mean_predicted_r": -0.28053855895996094,
+              "rmse": 0.7019977019453033,
+              "constant_rmse": 0.7018415286955999,
+              "mae": 0.5523376052506539,
+              "pearson": null
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.27125387078532803,
+              "mean_predicted_r": -0.28053855895996094,
+              "rmse": 0.7784889223542325,
+              "constant_rmse": 0.7786626463056786,
+              "mae": 0.6388999093871699,
+              "pearson": null
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "random_forest": {
+          "calibration": {
+            "slope": 0.0,
+            "offset": -0.2805385526559642
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2625615249811514,
+              "mean_predicted_r": -0.2805385526559642,
+              "rmse": 0.7019977017838681,
+              "constant_rmse": 0.7018415286955999,
+              "mae": 0.5523376056645161,
+              "pearson": null
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.27125387078532803,
+              "mean_predicted_r": -0.2805385526559642,
+              "rmse": 0.7784889222790476,
+              "constant_rmse": 0.7786626463056786,
+              "mae": 0.638899909999412,
+              "pearson": null
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "hist_gradient_boosting": {
+          "calibration": {
+            "slope": 0.0,
+            "offset": -0.2805385526559642
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2625615249811514,
+              "mean_predicted_r": -0.2805385526559642,
+              "rmse": 0.7019977017838681,
+              "constant_rmse": 0.7018415286955999,
+              "mae": 0.5523376056645161,
+              "pearson": null
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.27125387078532803,
+              "mean_predicted_r": -0.2805385526559642,
+              "rmse": 0.7784889222790476,
+              "constant_rmse": 0.7786626463056786,
+              "mae": 0.638899909999412,
+              "pearson": null
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "xgboost": {
+          "calibration": {
+            "slope": 0.0,
+            "offset": -0.2805385526559642
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2625615249811514,
+              "mean_predicted_r": -0.28053855895996094,
+              "rmse": 0.7019977019453033,
+              "constant_rmse": 0.7018415286955999,
+              "mae": 0.5523376052506539,
+              "pearson": null
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.27125387078532803,
+              "mean_predicted_r": -0.28053855895996094,
+              "rmse": 0.7784889223542325,
+              "constant_rmse": 0.7786626463056786,
+              "mae": 0.6388999093871699,
+              "pearson": null
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        },
+        "lightgbm": {
+          "calibration": {
+            "slope": 0.0,
+            "offset": -0.2805385526559642
+          },
+          "selection_prediction": [
+            {
+              "samples": 78354,
+              "mean_outcome_r": -0.2625615249811514,
+              "mean_predicted_r": -0.2805385526559642,
+              "rmse": 0.7019977017838681,
+              "constant_rmse": 0.7018415286955999,
+              "mae": 0.5523376056645161,
+              "pearson": null
+            },
+            {
+              "samples": 39961,
+              "mean_outcome_r": -0.27125387078532803,
+              "mean_predicted_r": -0.2805385526559642,
+              "rmse": 0.7784889222790476,
+              "constant_rmse": 0.7786626463056786,
+              "mae": 0.638899909999412,
+              "pearson": null
+            }
+          ],
+          "thresholds": {
+            "0.0": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.025": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.05": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.1": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.2": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            },
+            "0.3": {
+              "selection_a": {
+                "trades": 0
+              },
+              "selection_b": {
+                "trades": 0
+              },
+              "passes": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "v2_baseline_holdout": {
+    "trades": 1590,
+    "symbols": 12,
+    "largest_symbol_fraction": 0.1421383647798742,
+    "mean_r": -0.2431414401189396,
+    "mean_stress_r": -0.43321960893241973,
+    "mean_net_bps": -25.967505804702743,
+    "mean_stress_bps": -46.267854233982426,
+    "win_rate": 0.2238993710691824,
+    "profit_factor_r": 0.23262070640386423,
+    "total_r": -386.59488978911395,
+    "max_closed_r_drawdown": 386.6960464239139,
+    "target_rate": 0.02389937106918239,
+    "stop_rate": 0.12012578616352201,
+    "time_rate": 0.8559748427672956,
+    "stress_r_block_lower_95": -0.4639723551807454
+  },
+  "selected": null,
+  "approved_for_trading": false,
+  "limits": [
+    "12 preselected liquid USD-M futures symbols; no survivorship-free universe or historical CoinDCX execution.",
+    "OHLCV-only V2 proxy and ATR alternatives, no live scanner, book, historical exchange constraints, exact funding or liquidation.",
+    "Risk units are modeled initial stop+costs, not guaranteed losses or actual account returns; no leverage or INR equity simulation.",
+    "Selection thresholds compare model-dependent equal-risk candidate proxy returns, not actual trading P&L.",
+    "7-day block bootstrap is descriptive, not proof of future profitability and does not fully correct multiple testing.",
+    "Final holdout must not be reused for selecting revised policies."
+  ],
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "sklearn": "1.8.0",
+    "xgboost": "3.5.0",
+    "lightgbm": "4.7.0"
+  },
+  "decision": "Abstain: no candidate passed both predeclared selection windows.",
+  "elapsed_seconds": 174.7
+}

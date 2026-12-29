@@ -98,3 +98,24 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
   execution; CoinDCX historical request in this environment returned 403.
 - Manifests, exact report and reproducibility instructions under
   `research_lab/`. Seven new research tests passed; phase remains research only.
+
+### Independent historical ML lab — wave 2 expanded expected-net-R experiment
+- Isolated research only, 12 predetermined symbols, 2026 Jan–Nov official
+  Binance USD-M futures 5m data, 132 checksummed archives, 1,154,304 candles
+  with no missing monthly slots, 436,137 symbol/time/side candidate outcomes.
+- Three exit proxies (V2 adaptive/trailing approximation and ATR 60/180m),
+  five fitted expected-net-R regressors (Ridge, RF, HGB, XGBoost, LightGBM),
+  six thresholds each. Jan–May train, June calibration, July–Aug and Sept
+  independent selection, October–November final test with 180-minute purge/
+  embargo. Selection requires >=100 nonoverlapping candidates, breadth and
+  positive mean and stressed bootstrap lower bound in both windows.
+- No model-policy-threshold passed. Unfiltered V2 baseline final test:
+  1,590 proxy trades, 22.39% wins, -25.97 bps mean net per entry notional,
+  -46.27 bps under stress; target 2.39%, stop 12.01%, timed 85.60%. Alternative
+  ATR exits also negative in both selection windows. These proxies do not
+  simulate exact CoinDCX execution, account equity, risk sizing, leverage or
+  liquidation, and cannot prove current deployment returns.
+- First attempt's constant-prediction correlation serialization issue fixed
+  and identical frozen experiment rerun; 15 research + 69 backend tests passed.
+  No selected model artifact, no promotion or production edits. Results and
+  reproducibility steps in `research_lab/WAVE2.md` and `research_lab/results/`.
