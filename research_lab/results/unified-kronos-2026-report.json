@@ -1,0 +1,480 @@
+{
+  "version": "unified-regime-forecast-pilot-v1",
+  "source": "binance_usdm_futures_official_daily_archive",
+  "days": [
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+  ],
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT"
+  ],
+  "archive_count": 56,
+  "candles": 16128,
+  "archives": [
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-17",
+      "sha256": "c39f7480c5d1246bf51a44ac56a482a0651c46c3add830ecd89accf0029ef138",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-17.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-18",
+      "sha256": "bfccb53f1104cf807b27b966d61dcea88b172873f7d78e2da21e94cab96970ab",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-18.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-19",
+      "sha256": "805cb68252ff23c4afb0877bc77c332016adb852f7b442e5b84aab5a7c7fd2b5",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-19.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-20",
+      "sha256": "2d54edea3a75253ff43c281acb00cd5854471b7bee9562033f309d545de5bb7a",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-20.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-21",
+      "sha256": "9c0d00adf1c39afca14553c4c5ce508272290cc40940d7e632a26801a344481f",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-21.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-22",
+      "sha256": "1a02e66cb4b5241c24e0ac2b040b72506a168778cc44b19ab5216a360c109f9c",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-22.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-23",
+      "sha256": "2c56cc038e789fad08c5427ef2512f79224e0a6cbf179fa17471ed5c0ed1427e",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-23.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-24",
+      "sha256": "417cca8b41474bed10fbc2415da35dc75c2df4aa5e1ceccf8dc31ec1025c5182",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-24.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-25",
+      "sha256": "390b989fdc00abe7e3566f4b21851c05b65f25a671a87cb55c2b251bcb107cd5",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-25.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-26",
+      "sha256": "33159da93a73ad93fd42bd39f0afa778049c4f5f51ee891a84a33d6ba7fd72f6",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-26.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-27",
+      "sha256": "833551d5628e23f3c3becf94ceaf4b02cac9f4171e702e6fe1f31480fb07a247",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-27.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-28",
+      "sha256": "a8d023308789615752e0d21362846973d19ce480033403652324d0efc55b9273",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-28.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-29",
+      "sha256": "a892e2b09ec74ccde95700aedecb17504df8202534839e18ade81c4b0080a29d",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-29.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-12-30",
+      "sha256": "5dc67875bbe5359d39bfff6a184106288493297f5078c6d55698ae6804ec2ee2",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/BTCUSDT/5m/BTCUSDT-5m-2026-12-30.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-17",
+      "sha256": "2776c73b56dbe17c8718c5c5777bd9feff7d8bde778977b001898d656d6e8958",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-17.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-18",
+      "sha256": "eda60ca3f85c2bea05195decd7e2d8754989e035cc7f6aece2e72c891c90cc17",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-18.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-19",
+      "sha256": "986c4ae7a5131511bf4f66dc5a5fcf80e812507421e5074cee6f06bc28421570",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-19.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-20",
+      "sha256": "a4d7556bd4a54d7d83066cfd32d2460de6901ccc9d4f2c4306cf0e7a35476ebf",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-20.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-21",
+      "sha256": "f3355f08289c9d8e63dfb6554d75ebce50b787bd32c9813cc7bd9ceead85f73c",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-21.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-22",
+      "sha256": "2edbf0d1499e185f406b8bb1bd9be72e6f57346ae353d2e2000fc4088fe60533",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-22.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-23",
+      "sha256": "790c023f3699878f161e5ac117a786590a6735d7a1bdf9ca17a6a98e38565343",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-23.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-24",
+      "sha256": "23549e323208b650428b0421d107efc107d7493754a55707a613399d4969db92",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-24.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-25",
+      "sha256": "1c1c66de95bbb3947b59c905a4c0a558d00026e98d6675e18a8958dbf6e08b22",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-25.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-26",
+      "sha256": "bc11de8e27f448402a5e5e2713febfa081c9d5eb5e16603237ced2e595c70655",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-26.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-27",
+      "sha256": "5fd7e763ade26dd1f99a608df37f3e0377835ba615fae28d1464bc077cb517b4",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-27.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-28",
+      "sha256": "d594c55d0d656d63fa3b71918237575ba8866f578108fed09428c10a2c9f899f",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-28.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-29",
+      "sha256": "30b6689501c6511f2c36ec8fc3285a3dae2c40e301c541f4895dc45ad63063fe",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-29.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-12-30",
+      "sha256": "71426081ad4be5c1400c8f3aef48e986040ca9de85d53be130ce3a57b2142202",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/ETHUSDT/5m/ETHUSDT-5m-2026-12-30.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-17",
+      "sha256": "a6c486463a01660d0d534fb63ee6a3fa420093a563761769cf61547309a442c5",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-17.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-18",
+      "sha256": "150993cb1b8db6535b77ba91acf06930b711ca3f895447418a55eff5e640b4f2",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-18.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-19",
+      "sha256": "9f7932720cdebbf6292b4ee78b3a31c744e59dd0fbceca704723d6575f23eb82",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-19.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-20",
+      "sha256": "52c1275a40a261dae7cfa36d4c93144e3360100cfecbb15fc0222139dd12b836",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-20.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-21",
+      "sha256": "4452073b17169270878721d1795b9fb5226b6996380ec54265f461859e635d2a",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-21.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-22",
+      "sha256": "644fe87bc70465ff16ed65b57640097a88f710d353c68d7797e9fd00eb87f6b5",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-22.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-23",
+      "sha256": "773d38d4cd43d0b7e906377c9eaf6247c3763f847b4123c49c160391dbd4fb78",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-23.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-24",
+      "sha256": "d8c51d5cc264e2d9fbbf8898adcf3a3be72fe89e8e21d2a9fa0f7edc8e64cbbe",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-24.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-25",
+      "sha256": "63560a9031608d4e52c6a607adc4e79ed3b49a611ffab753e08278b02eefc544",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-25.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-26",
+      "sha256": "7265e3a53f080f801c18cad525771f487dadda2e065f99143e6b9013c72cfc70",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-26.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-27",
+      "sha256": "a8ac5f8a97513e161a5d88c709b51f64a2c22a6bd40036458c21aa91f263d5ad",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-27.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-28",
+      "sha256": "32ff24ebf7299aad3258a5213a3605a28c87c705529c116c59d1d6d796762550",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-28.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-29",
+      "sha256": "4a4e00cab67df4366f3b80cb896ac61d259f54d967ed2e4312d24cdf3a2e1d48",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-29.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "SOLUSDT",
+      "day": "2026-12-30",
+      "sha256": "f802039c3c995a1a056e4ed4dabfb6c65a0b18c0fdf5e8cd221ce6c7354aeb6c",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/5m/SOLUSDT-5m-2026-12-30.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-17",
+      "sha256": "1dfd08b29f8397c83ae01c2b6e4f93f0b80be1f4f62c05f3579e3cf7c4f436f9",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-17.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-18",
+      "sha256": "778d52781cfcb6ed5225d2e0811adacca7ee2754d1b64474a5ab826857a5c4a3",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-18.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-19",
+      "sha256": "f65c1ad42a7ac710bf7b53e3a559521ff480b3303975ebf76e1435749af94962",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-19.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-20",
+      "sha256": "d20a72aa3a1e8eb2c147abacb308468470ab142d36d792316c0d46db2821216f",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-20.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-21",
+      "sha256": "e0dae7ee0c788f4413332b0a0281ba07bd74e3207538765a9d871a4a4c961949",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-21.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-22",
+      "sha256": "1a4e0cac2686d03b5ddd8932c98ed19d4fe826b7eaf765b8aeee84c10fcd2a07",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-22.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-23",
+      "sha256": "6667fbaeaffa25eb53dff172538505ecd999254013d5c0d1910e94d044b5f408",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-23.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-24",
+      "sha256": "3d484cdba67797557df211c700dd89ca8943a399c72aefe5a4a30e27871de540",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-24.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-25",
+      "sha256": "f35d8704d3424434e90e8537a3c5853c51362ad1c0893f98946747c7f7e434bd",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-25.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-26",
+      "sha256": "7a8d2c3092ab921d2aef0fd9f5badf6746d0f75d12edfa2ca47b4e13c22cf9f7",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-26.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-27",
+      "sha256": "4ab3340d1c2333fa4515c99ed2cfb2248c5ac0401da06504c6ae4ae4a87754bf",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-27.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-28",
+      "sha256": "2055e51bb25e3852e24fc8869555d08b3b375838de7cfb0d421fb58df2db7cc1",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-28.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-29",
+      "sha256": "5cfa4adeab3abca1fd8f9f0202a377256b54b6e72a6b01e508c79b8fe1ed9df3",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-29.zip",
+      "bars": 288
+    },
+    {
+      "symbol": "XRPUSDT",
+      "day": "2026-12-30",
+      "sha256": "597ea89588cf0846c8e879ea910baa29fdf60be6257da692d9a14b141e11a001",
+      "url": "https://data.binance.vision/data/futures/um/daily/klines/XRPUSDT/5m/XRPUSDT-5m-2026-12-30.zip",
+      "bars": 288
+    }
+  ],
+  "model_hashes": {
+    "Kronos-mini/config.json": "70daca2cb11e3a979dd6b8ac12ee08e2aace877acf28f5b8dfb4fe5609736201",
+    "Kronos-mini/model.safetensors": "a7d5f37e2e9fbd9891f7d7d4f72574512dd1f704fee14223e0a8cd0fbf54197c",
+    "Kronos-Tokenizer-2k/config.json": "0b30a443affb03e05a876a083857de9164f899feb7b4d261da02c485c9a3e3b6",
+    "Kronos-Tokenizer-2k/model.safetensors": "b97ec46b3b72160509e289183eaf7bdf5f0dac5bb9b49522f6d46638a99a8717"
+  },
+  "eligible_candidates": 188,
+  "finite_forecasts": 188,
+  "forecast_floor": 0.0045,
+  "base_friction": {
+    "fee": 0.00059,
+    "slip": 0.0007,
+    "funding": 0.0001
+  },
+  "stress_friction": {
+    "fee": 0.000885,
+    "slip": 0.0014,
+    "funding": 0.0002
+  },
+  "regime_reference": {
+    "trades": 110,
+    "symbols": {
+      "BTCUSDT": 56,
+      "ETHUSDT": 48,
+      "SOLUSDT": 5,
+      "XRPUSDT": 1
+    },
+    "win_rate": 0.24545454545454545,
+    "mean_net_bps": -31.574454433912585,
+    "mean_stress_bps": -51.544598890115566,
+    "profit_factor": 0.2458400018510103,
+    "stop_count": 24,
+    "target_count": 3,
+    "time_count": 83
+  },
+  "unified_pilot": {
+    "trades": 3,
+    "symbols": {
+      "BTCUSDT": 1,
+      "SOLUSDT": 1,
+      "XRPUSDT": 1
+    },
+    "win_rate": 0.3333333333333333,
+    "mean_net_bps": -74.29319959208965,
+    "mean_stress_bps": -94.06518886801692,
+    "profit_factor": 0.07724073986804667,
+    "stop_count": 0,
+    "target_count": 0,
+    "time_count": 3
+  },
+  "approved_for_trading": false,
+  "limitations": [
+    "14-day feasibility sample, no model training or threshold selection; not a full validation",
+    "Binance not CoinDCX; OHLCV only, derived amount proxy; no actual spread, funding or fills",
+    "4h sampling, maximum two simultaneous equal-notional candidates, no account-sizing/Guardian replay",
+    "Kronos training data cutoff/overlap not independently verified; forecast is not a calibrated probability",
+    "A passing pilot would still require new unseen windows and exact CoinDCX prospective testing"
+  ]
+}

@@ -22,6 +22,29 @@ def _load(path):
     return raw, json.loads(raw, parse_constant=_reject_constant)
 
 
+def _unified_pilot(directory):
+    """Separate short feasibility result, not an approved candidate or holdout."""
+    try:
+        raw, report = _load(directory / "unified-kronos-2026-report.json")
+        if (report["version"] != "unified-regime-forecast-pilot-v1"
+                or report["source"] != "binance_usdm_futures_official_daily_archive"
+                or report["approved_for_trading"] is not False):
+            raise ValueError("Unexpected pilot approval or provenance")
+        archive_pairs = {(r["symbol"], r["day"]) for r in report["archives"]}
+        expected = {(s, d) for s in report["symbols"] for d in report["days"]}
+        if (archive_pairs != expected or len(report["archives"]) != len(expected)
+                or report["archive_count"] != len(expected)
+                or any(r["bars"] != 288 for r in report["archives"])
+                or report["candles"] != 288 * len(expected)):
+            raise ValueError("Incomplete daily source record")
+        # Only expose summary fields, not model files or any execution interface.
+        return {k: report[k] for k in ("version", "days", "symbols", "candles", "archive_count",
+                 "eligible_candidates", "finite_forecasts", "forecast_floor", "regime_reference",
+                 "unified_pilot", "approved_for_trading", "limitations")} | {"report_sha256": hashlib.sha256(raw).hexdigest()}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        return None
+
+
 def catalog(directory=None):
     directory = Path(directory) if directory is not None else RESULTS
     runs, unavailable = [], []
@@ -58,4 +81,5 @@ def catalog(directory=None):
         except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
             unavailable.append({"id": stem, "title": title, "reason": "Report missing or failed integrity checks"})
     return {"execution": "research_only", "training_location": "offline",
-            "model_order_authority": False, "runs": runs, "unavailable": unavailable}
+            "model_order_authority": False, "runs": runs, "unavailable": unavailable,
+            "unified_pilot": _unified_pilot(directory)}

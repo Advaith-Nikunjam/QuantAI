@@ -46,3 +46,35 @@ docker compose -f compose.prod.yaml up -d --no-deps api
 docker compose -f compose.prod.yaml ps api worker
 ```
 No changes to paper entries, portfolio data or worker leases are required.
+
+### Drawdown-stopped paper account: independent next experiment
+
+A flat account at or above the 5% peak-to-equity drawdown limit cannot recover
+through new entries. It is not a daily reset. Keep the failed account intact;
+never clear its trades, peak or ledger, and do not increase Guardian's limit.
+
+1. Pause entries explicitly from the website; verify no positions are open.
+2. On the VM from `/opt/QuantAI`, `git pull --ff-only origin main` and run
+   `sh infra/start_fresh_paper_run.sh`. It requires a drawdown-stopped public
+   paper account, creates a consistent old-run backup, audits the recorded
+   CoinDCX signals, builds the tested images, stops all database users and
+   creates an exclusive sibling database in the named data volume. It retains
+   the same configured **virtual** capital, copies first-seen market data and
+   conflict evidence, preserves prior-run summaries, and switches the service
+   configuration only after successful creation. The old database stays intact.
+   The environment backup and full read-only study are in the protected
+   `/root/quantai-paper-run.*` directory. No old data volume deletion.
+3. The new account starts **paused**, with no positions or historical trades
+   mixed into its current P&L. Prior-run summaries remain in Trade history.
+   Fresh worker/quote/candle observations are required. The strategy and all
+   risk limits are unchanged; the rollover is operational research, not a
+   demonstrated policy improvement. Review the candidate-study output before
+   choosing whether to start a new diagnostic paper run. Do not auto-resume.
+4. A new test is not permission to repeat resets until a lucky profitable run.
+   Compare every stopped run, and promote only independently validated policies.
+   Full old run trades, decisions, validation and equity remain in its original
+   database. No automated reset or user-facing reset endpoint exists.
+
+The script does not require or request a CoinDCX private API key. If rollback
+occurs, it restores the previous paused environment and retains all databases.
+Docker/Azure execution requires verification on the actual VM.

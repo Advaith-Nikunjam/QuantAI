@@ -14,4 +14,7 @@ for(const x of ['2,338','-26.45 bps','Logistic regression','0.600'])assert(html.
 assert(render(data,'', '<script>').includes('&lt;script&gt;'));
 assert(render({...data,model_order_authority:true}).includes('Results hidden'));
 assert(render({...data,runs:[],unavailable:[{title:'Wave',reason:'Missing report'}]}).includes('Missing report'));
+const u=JSON.parse(fs.readFileSync(path.join(__dirname,'../research_lab/results/unified-kronos-2026-report.json'),'utf8'));
+assert(render({...data,unified_pilot:u},'wave2-2026').includes('-74.29 bps'));
+assert(!render({...data,unified_pilot:{...u,approved_for_trading:true}},'wave2-2026').includes('Kronos + regime pilot'));
 console.log('ML research rendering passed');

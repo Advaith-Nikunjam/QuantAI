@@ -43,7 +43,12 @@ def create_app(cfg=None):
     @app.post("/api/control")
     def control(body:Control,request:Request,authorization:str|None=Header(None)):
         authorize(request,authorization)
-        with store.tx() as c:store.set(c,"paused",str(body.paused).lower())
+        with store.tx() as c:
+            from .engine import MAX_DRAWDOWN
+            from decimal import Decimal
+            if not body.paused and Decimal(store.summary(c)["drawdown"])>=MAX_DRAWDOWN:
+                raise HTTPException(409,"Drawdown protection active. Start a separate paper experiment; prior results are preserved.")
+            store.set(c,"paused",str(body.paused).lower())
         return {"paused":body.paused,"mode":"paper"}
     @app.get("/api/ml-research")
     def ml_research_catalog(request:Request,authorization:str|None=Header(None)):

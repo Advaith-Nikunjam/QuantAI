@@ -1,4 +1,5 @@
 """Report integrity, authorization and no order-control side effects."""
+import json
 import shutil
 import tempfile
 import unittest
@@ -24,6 +25,18 @@ class MLResearchTests(unittest.TestCase):
         for run in data["runs"]:
             self.assertIsNone(run["report"]["selected"])
             self.assertFalse(run["report"]["approved_for_trading"])
+
+    def test_unified_pilot_is_read_only(self):
+        u = catalog()["unified_pilot"]
+        self.assertEqual((u["archive_count"], u["candles"], u["finite_forecasts"]), (56, 16128, 188))
+        self.assertEqual(u["unified_pilot"]["trades"], 3)
+        self.assertFalse(u["approved_for_trading"])
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)
+            shutil.copytree(RESULTS,path,dirs_exist_ok=True)
+            file=path/"unified-kronos-2026-report.json"
+            r=json.loads(file.read_text());r["approved_for_trading"]=True;file.write_text(json.dumps(r))
+            self.assertIsNone(catalog(path)["unified_pilot"])
 
     def test_missing_and_corrupt_manifest(self):
         with tempfile.TemporaryDirectory() as directory:

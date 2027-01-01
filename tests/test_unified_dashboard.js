@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const html=fs.readFileSync(path.join(__dirname,'../frontend/index.html'),'utf8');
+const js=fs.readFileSync(path.join(__dirname,'../frontend/app.js'),'utf8');
+const nav=[...html.matchAll(/data-page="([^"]+)"/g)].map(m=>m[1]);
+assert.deepEqual(nav,['overview','terminal','positions','history','risk','settings']);
+assert(html.includes('id="overviewEngine"')&&html.includes('id="overviewOpenPositions"'));
+assert(js.includes('Advanced diagnostics')&&js.includes('data-diagnostic="mlresearch"'));
+const ctx={escape:s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),pair:s=>s.replace(/^B-/,'').replace('_','/'),money:x=>'₹'+x,pnlClass:n=>n<0?'red':'green',pnlLabel:n=>String(n)};
+vm.createContext(ctx);vm.runInContext(js.slice(js.indexOf('function overviewEngineHTML('),js.indexOf('function render(){')),ctx);
+assert(ctx.overviewEngineHTML({positions:[],guardian_status:{drawdown_blocked:true}}).includes('Guardian drawdown protection'));
+const card=ctx.overviewEngineHTML({positions:[{symbol:'B-AZTEC_USDT',side:-1,leverage:4,margin:'229.79',pnl:-0.30}]});
+assert(card.includes('data-open-position="B-AZTEC_USDT"')&&card.includes('SHORT')&&card.includes('4x')&&card.includes('229.79')&&card.includes('-0.3'));
+assert(ctx.overviewEngineHTML({positions:[{symbol:'B-<bad>_USDT',side:1,margin:'1',pnl:0}]}).includes('&lt;bad&gt;'));
+console.log('PASS single-account navigation, optional diagnostics, position summary and Guardian empty state');

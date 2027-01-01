@@ -149,3 +149,6 @@ button.chip.active-shortcut{border:1px solid #384a40;padding:5px 9px;background:
 .ml-details code{overflow-wrap:anywhere;font-size:11px}
 .ml-details li{margin:6px 0;line-height:1.5}
 @media(max-width:560px){.ml-panel{padding:13px}.ml-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ml-stat{padding:10px}.ml-stat strong{font-size:16px}.ml-toolbar label{flex-basis:100%}}
+
+/* Single paper-account overview; diagnostic reports remain under Settings. */
+.overview-engine{margin-bottom:16px}.overview-open-positions{padding:0 16px 12px;display:grid;gap:8px}.overview-position{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--panel,#141820);border:1px solid var(--border,#2a303b);border-radius:10px;padding:12px;color:inherit;cursor:pointer;width:100%}.overview-position>div{display:grid;gap:4px;min-width:0}.overview-position>div:last-child{text-align:right;flex-shrink:0}.overview-position small{font-size:12px;color:var(--muted,#9aa5b5)}.overview-position b{overflow-wrap:anywhere}.diagnostic-links{display:flex;flex-wrap:wrap;gap:8px}.overview-engine[hidden]{display:none!important}

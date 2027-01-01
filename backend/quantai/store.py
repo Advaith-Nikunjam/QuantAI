@@ -30,6 +30,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS source_events(id INTEGER PRIMARY KEY AUTOINCREMENT,source TEXT,external_id TEXT,digest TEXT,observed INTEGER,published INTEGER,revision INTEGER,body TEXT,parsed TEXT,UNIQUE(source,external_id,digest));
             CREATE TABLE IF NOT EXISTS source_status(source TEXT PRIMARY KEY,status TEXT,updated INTEGER,detail TEXT);
             CREATE TABLE IF NOT EXISTS validation(id INTEGER PRIMARY KEY CHECK(id=1),started INTEGER,config_hash TEXT,baseline_ledger_id INTEGER,baseline_equity TEXT);
+            CREATE TABLE IF NOT EXISTS completed_paper_runs(run_id TEXT PRIMARY KEY,ended INTEGER NOT NULL,summary TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS worker_lease(id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT,expires INTEGER);
             CREATE INDEX IF NOT EXISTS archive_by_time ON archive(frame,bar_ts);
             CREATE INDEX IF NOT EXISTS ledger_by_time ON ledger(ts);
@@ -144,6 +145,11 @@ class Store:
                 ret["quotes"]=[dict(r) for r in c.execute("SELECT * FROM quotes WHERE ts BETWEEN ? AND ? AND retrieved BETWEEN ? AND ?",(now-QUOTE_MAX_AGE,now+5,now-QUOTE_MAX_AGE,now+5))]
             ret["mode"]="paper";ret["phase"]="research";ret["entry_enabled"]=self.cfg.paper_entries
             ret["strategy"]=self.cfg.strategy
+            ret["paper_run_id"]=self.get(c,"paper_run_id",self.cfg.db.stem)
+            ret["paper_run_reason"]=self.get(c,"paper_run_reason","Original paper experiment")
+            ret["paper_run_started"]=int(self.get(c,"paper_run_started") or c.execute("SELECT ts FROM ledger WHERE event_key='initial'").fetchone()[0])
+            ret["completed_paper_runs"]=[json.loads(r[0]) for r in c.execute("SELECT summary FROM completed_paper_runs ORDER BY ended DESC,run_id")]
+
             ret["max_paper_leverage"]=self.cfg.max_paper_leverage
             from .engine import MAX_EXPOSURE,SLOT_MARGIN,PARALLEL_SLOTS,MAX_DRAWDOWN,ENTRY_MAX_AGE
             # Report the same completed-candle drawdown as the execution guardian,

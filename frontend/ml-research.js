@@ -17,6 +17,8 @@ function render(data,selected,error){
  if(error)return section('ML research',action+'<p class="empty">Unable to load reports: '+esc(error)+'</p>');
  if(!data)return section('ML research',action+'<p class="empty">Loading completed studies…</p>');
  if(data.execution!=='research_only'||data.model_order_authority!==false)return section('ML research',action+'<p class="empty">Unexpected report permissions. Results hidden.</p>');
+ const u=data.unified_pilot;
+ const pilot=u?.approved_for_trading===false?section('Kronos + regime pilot · not approved','<p class="ml-muted">'+esc(u.days[0]+' – '+u.days.at(-1))+' · '+num(u.candles)+' verified Binance 5-minute candles. Short feasibility test, not CoinDCX account performance.</p>'+grid([['Regime-aligned candidates',num(u.eligible_candidates)],['Finite forecasts',num(u.finite_forecasts)],['Forecast-filtered trades',num(u.unified_pilot.trades)],['Mean net per entry',bps(u.unified_pilot.mean_net_bps)],['Cost-stress mean',bps(u.unified_pilot.mean_stress_bps)],['Reference mean net',bps(u.regime_reference.mean_net_bps)]])+'<p class="ml-warning">No model activated. The sample is not sufficient for promotion; this configuration did not establish a positive net edge.</p>'+details('Pilot limitations','<ul>'+u.limitations.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>')):'';
  const unavailable=(data.unavailable||[]).map(r=>'<p class="ml-warning">'+esc(r.title+': '+r.reason)+'</p>').join('');
  const runs=data.runs||[],run=runs.find(r=>r.id===selected)||runs[0];
  if(!run)return section('ML research',action+unavailable+'<p class="empty">No verified reports available.</p>');
@@ -36,7 +38,7 @@ function render(data,selected,error){
   comparisonsHtml=section('Selection results','<p class="ml-muted">ROC-AUC measures discrimination, not trading accuracy or probability of success.</p>'+table(['Classifier','Selection ROC-AUC'],models.map(m=>[name(m),fixed(r.experiments[m].selection_classifier.roc_auc,3)]))+models.map(m=>details(name(m)+' · thresholds',table(['Probability cutoff','Trades','Win rate','Mean net','Stress net'],Object.entries(r.experiments[m].thresholds).map(([t,s])=>[t,num(s.trades),pct(s.win_rate),bps(s.mean_net_bps),bps(s.mean_stress_bps)])))).join(''));
  }
  const provenance=section('Data and methodology',details('Source, report and limitations','<p>Assets: '+esc(run.symbols.join(', '))+'</p><p>Report version: '+esc(r.version)+'</p><p>Source manifest SHA-256: <code>'+esc(run.manifest_sha256)+'</code></p><p>Report SHA-256: <code>'+esc(run.report_sha256)+'</code></p><ul>'+r.limits.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul><p>Training runs offline. Refresh retrieves the packaged reports, not a new training run.</p>'));
- return '<div class="ml-research">'+status+holdout+comparisonsHtml+provenance+'</div>';
+ return '<div class="ml-research">'+pilot+status+holdout+comparisonsHtml+provenance+'</div>';
 }
 root.QuantMLResearch={render};
 })(typeof globalThis!=='undefined'?globalThis:this);

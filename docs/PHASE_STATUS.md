@@ -173,3 +173,39 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
   hindsight. This is retrospective research, not an exact portfolio backtest.
 - Read-only short per-symbol queries, no model promotion, changes to live worker,
   risk protections, or resetting P&L. The VM's results are still required.
+
+### Jan 2, 2027 — Single-account workspace and unified Kronos research pilot
+- Main navigation retains normal paper trading, active positions, history,
+  risk and settings; research/validation/source/scanner reports are optional
+  Settings diagnostics. Overview directly exposes open symbols, margin, leverage
+  and unrealized P&L with one-tap access to the held-symbol chart and levels.
+- Downloaded official Kronos-mini and matching tokenizer (31 MiB), safetensors
+  and configs hash-pinned; upstream MIT source fetched; CPU inference smoke
+  test passed. Artifacts stay in ignored local `data/kronos`, outside Azure.
+- New frozen Dec 17–30 feasibility pilot: 56 fully checksummed Binance daily
+  archives, 16,128 candles from four predetermined symbols, 188 aligned
+  candidates and finite model forecasts; 110 trend-only proxy trades, mean
+  -31.57 bps and stress -51.54 bps. The one combined decision policy produced
+  3 trades, mean -74.29 bps and stress -94.07 bps. No valid or proven model;
+  no tuning on the reported sample, no promotion. This is not CoinDCX P&L.
+- Read-only evidence is shipped under optional model diagnostics; see
+  `docs/UNIFIED_POLICY.md`, `research_lab/unified_pilot.py` and packaged report.
+  Current execution policy, all safety limits, account and actual trading state
+  unchanged. No Azure deployment or GitHub push in this workspace phase.
+
+### Jan 2, 2027 — Drawdown-stopped experiment rollover
+- User's last report showed equity INR 953.31 vs peak INR 1004.55, drawdown
+  5.10%, zero positions; waiting or resuming cannot open orders at the same
+  drawdown. The API now rejects resume on blocked accounts; UI explains it.
+- Added explicit operator-only rollover (`infra/start_fresh_paper_run.sh` and
+  `quantai.paper_runs`), requiring flat, paused, drawdown-stopped CoinDCX paper
+  account and exclusive new sibling DB. Prior database/ledger/validation stay
+  intact, archive and revision evidence copied, no feed/lease/position reuse,
+  current test starts paused at configured virtual capital. Prior summaries
+  visible in Trade history. Old configuration is backed up before switching.
+- Script captures retrospective CoinDCX candidate-study output on the stopped
+  account before new-run creation. No automatic model selection, no strategy
+  change, no relaxation of the 5% drawdown or daily loss cap. New test is not a
+  reset of the prior run and is not evidence of profitability.
+- Docker runtime unavailable locally; Azure deployment/recovery still needs
+  actual VM verification. Tests use isolated fixtures, not production data.
