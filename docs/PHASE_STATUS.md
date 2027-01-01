@@ -153,3 +153,23 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
   validation or reconstruction of uncertain intrabar fills.
 - No worker/strategy, leverage, stop/target, limits, archive, or ledger changes.
   Do not reset equity or disable protection to create more paper trades.
+
+### CoinDCX incident follow-up — recorded-signal comparative study
+- User's 24h report: 17,135 recorded decisions, 11,910 within 0–120s,
+  5,222 after that ordinary window and 3 older bars. Among 163 distinct revised
+  bars, 77 had OHLC changes and 86 only volume changes; all originals were
+  first seen within 30s of close, but the denominator by age was unknown.
+  Revision receipt time is not necessarily the exchange's revision time.
+- Archived excursions showed eight of eleven losing simulated trades had
+  at most 0.12% favorable price movement. Do not infer wider stops or
+  higher leverage would improve results from this small sample.
+- Added `infra/coindcx_candidate_study.py`: age-band revision denominators and
+  six fixed rules (recorded baseline, close confirmation, trend agreement,
+  combined confirmation, ensemble, trend), each compared with fixed and
+  ATR-based exits using point-in-time logged votes and first-seen candles.
+  Early/later chronological comparisons use a 30m embargo, no overlapping
+  per-symbol candidate outcomes, modeled current fees and funding, doubled
+  slippage stress. Future-revised outcomes flagged rather than removed using
+  hindsight. This is retrospective research, not an exact portfolio backtest.
+- Read-only short per-symbol queries, no model promotion, changes to live worker,
+  risk protections, or resetting P&L. The VM's results are still required.
