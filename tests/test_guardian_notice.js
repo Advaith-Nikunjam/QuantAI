@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const src=fs.readFileSync(path.join(__dirname,'../frontend/app.js'),'utf8');
+const ctx={money:x=>'INR '+x};vm.createContext(ctx);
+vm.runInContext(src.slice(src.indexOf('function guardianNotice('),src.indexOf('function render(){')),ctx);
+const s={entry_enabled:true,paused:'false',guardian_status:{drawdown:'0.051',drawdown_limit:'0.05',drawdown_blocked:true,utc_day_ledger:'0',utc_day_loss_limit_reached:false,entry_window_seconds:120,seconds_since_candle_boundary:180}};
+assert(ctx.guardianNotice(s).includes('5.10% / 5.00%'));
+s.guardian_status.drawdown_blocked=false;
+assert(ctx.guardianNotice(s).includes('Outside the 120s'));
+s.paused='true';assert(ctx.guardianNotice(s).includes('PAUSED'));
+s.paused='false';s.guardian_status.seconds_since_candle_boundary=10;assert.equal(ctx.guardianNotice(s),'');
+assert.equal(ctx.guardianNotice({}),'');
+console.log('Guardian status rendering passed');

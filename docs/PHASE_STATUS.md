@@ -139,3 +139,17 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
   or rebuilding a service. No entry, exit, leverage, data or risk changes.
 - Production findings require the actual VM report; historical proxy research alone
   cannot identify the live paper incident's root cause.
+
+### Paper incident follow-up — Guardian transparency and candle forensics
+- Jan 2 user-provided VM audit: 14 closed simulated trades, 3 wins, 11 losses,
+  net INR -46.69; equity 953.31 vs peak 1004.55, current drawdown 5.10%.
+  Drawdown brake is active. Recorded 7d rejections predominantly occurred
+  after the 120-second entry window or during candle revision quarantine.
+- Added actual execution drawdown and UTC-day ledger status to the API/Guardian
+  view, separate from display-only live mark P&L. The time gate can now show the
+  ordinary closed portion of a five-minute candle's entry window.
+- Added read-only forensic audit for age categories, revision field differences,
+  and observed first-seen archived trade excursions. This is not a model
+  validation or reconstruction of uncertain intrabar fills.
+- No worker/strategy, leverage, stop/target, limits, archive, or ledger changes.
+  Do not reset equity or disable protection to create more paper trades.

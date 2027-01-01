@@ -145,7 +145,22 @@ class Store:
             ret["mode"]="paper";ret["phase"]="research";ret["entry_enabled"]=self.cfg.paper_entries
             ret["strategy"]=self.cfg.strategy
             ret["max_paper_leverage"]=self.cfg.max_paper_leverage
-            from .engine import MAX_EXPOSURE,SLOT_MARGIN,PARALLEL_SLOTS
+            from .engine import MAX_EXPOSURE,SLOT_MARGIN,PARALLEL_SLOTS,MAX_DRAWDOWN,ENTRY_MAX_AGE
+            # Report the same completed-candle drawdown as the execution guardian,
+            # not the display-only live mark. A UTC-day total is informational at
+            # the midnight boundary (tick uses the candidate bar's UTC day).
+            risk_summary=self.summary(c) if ret["positions"] else ret
+            risk_dd=D(risk_summary["drawdown"])
+            initial=D(risk_summary["initial"])
+            daily=sum((D(r[0]) for r in c.execute("SELECT amount FROM ledger WHERE ts>=? AND kind!='deposit'",(now//86400*86400,))),D(0))
+            ret["guardian_status"]={
+                "drawdown":str(risk_dd),"drawdown_limit":str(MAX_DRAWDOWN),
+                "drawdown_blocked":risk_dd>=MAX_DRAWDOWN,
+                "utc_day_ledger":str(daily),"utc_day_loss_limit":str(-initial*D(".02")),
+                "utc_day_loss_limit_reached":daily<=-initial*D(".02"),
+                "entry_window_seconds":ENTRY_MAX_AGE if self.cfg.source=="coindcx" else None,
+                "seconds_since_candle_boundary":now%300 if self.cfg.source=="coindcx" else None,
+            }
             equity=D(ret["equity"])
             ret["paper_policy_v2"]=self.cfg.paper_policy_v2
             ret["adaptive_allocator"]=self.cfg.adaptive_allocator
