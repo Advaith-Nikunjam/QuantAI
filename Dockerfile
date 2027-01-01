@@ -5,6 +5,7 @@ RUN pip install --no-cache-dir -r requirements.txt && useradd -m -u 10001 quanta
 COPY backend ./backend
 COPY frontend ./frontend
 COPY research_lab/results ./research_lab/results
+COPY infra/paper_feedback_journal.py infra/coindcx_candidate_study.py ./infra/
 ENV PYTHONPATH=/app/backend
 USER quantai
 EXPOSE 8000

@@ -23,8 +23,12 @@ class Config:
     hot_universe: int = field(default_factory=lambda: int(os.getenv("QUANTAI_HOT_UNIVERSE", "30")))
     scan_limit: int = field(default_factory=lambda: int(os.getenv("QUANTAI_SCAN_LIMIT", "5")))
     require_token: bool = field(default_factory=lambda: os.getenv("QUANTAI_REQUIRE_TOKEN", "false").lower()=="true")
+    learning_enabled: bool = field(default_factory=lambda: os.getenv("QUANTAI_LEARNING_ENABLED", "false").lower()=="true")
+    learning_gate: bool = field(default_factory=lambda: os.getenv("QUANTAI_LEARNING_GATE", "false").lower()=="true")
     symbols: tuple = ("B-BTC_USDT", "B-ETH_USDT", "B-SOL_USDT", "B-XRP_USDT", "B-BNB_USDT")
     def __post_init__(self):
+        if self.learning_enabled and self.source!="coindcx":raise ValueError("Learning requires public CoinDCX paper source")
+        if self.learning_gate and (not self.learning_enabled or not self.paper_policy_v2):raise ValueError("Learning veto requires enabled paper policy")
         if self.require_token and len(self.api_token)<32:raise ValueError("Production token must contain at least 32 characters")
         if self.source not in {"coindcx","replay"}: raise ValueError("Explicit source must be coindcx or replay")
         if not self.initial_inr.is_finite() or self.initial_inr <= 0: raise ValueError("Positive capital required")

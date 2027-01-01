@@ -1,5 +1,5 @@
 """Opt-in third-party research inputs. External text never becomes an order."""
-import hashlib,json,os,re,time,logging,xml.etree.ElementTree as ET
+import hashlib,json,os,re,time,logging,threading,xml.etree.ElementTree as ET
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from decimal import Decimal as D
@@ -130,6 +130,18 @@ def main():
     store=Store(Config());token=os.getenv("QUANTAI_TELEGRAM_BOT_TOKEN","")
     allowed=set(x.strip() for x in os.getenv("QUANTAI_TELEGRAM_CHAT_IDS","").split(",") if x.strip())
     urls=[x.strip() for x in os.getenv("QUANTAI_RSS_URLS","").split(",") if x.strip()][:10]
+    if store.cfg.learning_enabled:
+        from . import learning
+        def learn():
+            while True:
+                try:learning.cycle(store)
+                except Exception as exc:
+                    logging.getLogger("quantai.learning").exception("Feedback cycle failed")
+                    try:
+                        with store.tx() as c:learning.put(c,"error",type(exc).__name__)
+                    except Exception:pass
+                time.sleep(60)
+        threading.Thread(target=learn,name="paper-learning",daemon=True).start()
     with httpx.Client(timeout=25,follow_redirects=False) as client:
         while True:
             try:telegram_cycle(store,client,token,allowed)

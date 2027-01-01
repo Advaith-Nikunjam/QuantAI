@@ -209,3 +209,43 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
   reset of the prior run and is not evidence of profitability.
 - Docker runtime unavailable locally; Azure deployment/recovery still needs
   actual VM verification. Tests use isolated fixtures, not production data.
+
+### Jan 2, 2027 — Expanded Kronos evaluation and learning-feedback prototype
+- Frozen, wider 2026 audit: 6 Binance USDM futures symbols, 4 fixed ten-day
+  calendar windows (Feb/May/Aug/Nov), 960 forecasts at 6h cadence, 1,920 paired
+  long/short proxy outcomes, 480 forecasts in the later evaluation windows.
+  Official Kronos-mini weights/source hash checked; 15/30/60m forecasts tested
+  against zero-return and momentum baselines. Not a fresh final holdout: the
+  archive was used for earlier experiments and pretraining overlap is unknown.
+- In later windows, raw Kronos selected 38 proxy trades with mean net -21.19
+  bps, stress -40.73 bps, 36.84% profitable and profit factor 0.49. Raw
+  momentum selected 102, mean -25.62 bps, stress -46.89 bps, profit factor
+  0.37. All 4 return-prediction policies (context/Kronos plus context,
+  fixed/daily expanding) abstained at the predeclared positive-net threshold;
+  these were not profitable trades nor evidence of profitable self-learning.
+  No promotion; no threshold tuning on this sample.
+- Prototype feedback replay trains only on outcomes with label horizons matured
+  before its daily cutoff, and never same-day future outcomes. Actual paper
+  ledger feedback and modeled counterfactuals for rejected signals are
+  exported separately by the new read-only offline journal; entry features
+  use first-seen data known at decision time. Degraded, missing or revised
+  evidence is flagged; training eligibility respects export-time quality
+  checks. No live-model authority, scheduler, auto-promotion or risk changes.
+- Full protocol and evidence: docs/LEARNING_LOOP.md and
+  research_lab/results/kronos-feedback-audit-2026-report.json.
+
+### Jan 2, 2027 — Continuous-learning workspace integration
+- Immutable candidate feature vectors, exact cost assumptions and versioned
+  prospective predictions captured from fresh public-paper worker observations.
+  Closed trades record the actual ledger outcomes separately from matured
+  30min modeled counterfactuals; no mixing targets, synthetic performance,
+  automatic promotion, or relaxation of risk controls.
+- CPU-only daily training of separate return models, bounded sample windows,
+  frozen prospective trial and monitored review; explicit paper-veto approval
+  only after documented positive forward screening criteria, with fail-closed
+  expiry/error/revocation. Default shadow-only; no validated model active.
+- Portfolio overview learning status; authenticated detailed feedback report.
+  The wider Kronos audit is packaged but weights are NOT deployed.
+- Single audited deployment script with database/environment backup, optional
+  isolated drawdown-stopped run rollover, history preservation, verification
+  and paused entries. Read-only follow-up status script. See LEARNING_LOOP.md.

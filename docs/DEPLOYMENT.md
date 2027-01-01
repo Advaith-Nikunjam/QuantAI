@@ -78,3 +78,25 @@ never clear its trades, peak or ledger, and do not increase Guardian's limit.
 The script does not require or request a CoinDCX private API key. If rollback
 occurs, it restores the previous paused environment and retains all databases.
 Docker/Azure execution requires verification on the actual VM.
+
+## Consolidated continuous-learning upgrade
+From the existing VM QuantAI checkout, with the website's paper entries paused
+and no open positions:
+```sh
+cd /opt/QuantAI
+git pull --ff-only origin main
+sh infra/deploy_learning_workspace.sh --new-run-if-stopped
+```
+The explicit flag creates a separate virtual account only if the existing run
+is Guardian drawdown-stopped; all past losses and original DBs remain preserved.
+Omit the flag to retain a stopped account without starting a new run. Never
+delete the worker lease or manually reset drawdown. Wait for the worker lease
+to expire (up to 15 minutes), then:
+```sh
+cd /opt/QuantAI
+sh infra/check_learning_workspace.sh
+```
+Verify worker/quote/learning timestamps and feed before resuming through the UI.
+Shadow mode learns even while entries are paused; unvalidated models do not
+control orders. No keys, live trade endpoints, arbitrary leverage, or risk
+relaxation are introduced.

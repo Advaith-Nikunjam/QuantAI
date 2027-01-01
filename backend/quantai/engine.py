@@ -5,6 +5,7 @@ from dataclasses import replace
 import json,time
 from .market import Instrument
 from .strategies import candidate, VERSIONS
+from . import learning
 from .allocation import quality_score, targets, exposure_correlation, volatility_leverage_cap, FLOOR
 
 SLIP=D(".0007")
@@ -18,7 +19,8 @@ FIXED_HOLD="fixed-30m"
 ENTRY_MAX_AGE=120
 
 def decision(c, symbol, bar, state, reason, score, key, now):
-    c.execute("INSERT OR IGNORE INTO decisions(symbol,bar,state,reason,score,event_key,ts) VALUES(?,?,?,?,?,?,?)",(symbol,bar,state,reason,str(score),key,now))
+    inserted=c.execute("INSERT OR IGNORE INTO decisions(symbol,bar,state,reason,score,event_key,ts) VALUES(?,?,?,?,?,?,?)",(symbol,bar,state,reason,str(score),key,now)).rowcount
+    if inserted and key.startswith("entry:"):learning.record_decision(c,symbol,bar,state,reason,now)
 
 def signal(bars):
     """Simple baseline; no incomplete candles, no calibrated confidence."""
@@ -220,7 +222,8 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
                     exit_fee=px*q*fx*(fee+(D(p["liquidation_fee"]) if liquidation is not None else D(0)))
                     net=gross-exit_fee-D(p["entry_fee"])+funding
                     store.ledger(c,"close",gross-exit_fee,"close:"+str(p["id"]),now)
-                    c.execute("INSERT INTO trades(symbol,side,qty,entry,exit,net,fees,opened,closed,reason,leverage,margin,hold_policy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",(symbol,int(side),str(q),str(entry),str(px),str(net),str(exit_fee+D(p["entry_fee"])),p["opened"],latest.ts,reason,p["leverage"],p["margin"],p["hold_policy"]))
+                    trade_id=c.execute("INSERT INTO trades(symbol,side,qty,entry,exit,net,fees,opened,closed,reason,leverage,margin,hold_policy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",(symbol,int(side),str(q),str(entry),str(px),str(net),str(exit_fee+D(p["entry_fee"])),p["opened"],latest.ts,reason,p["leverage"],p["margin"],p["hold_policy"])).lastrowid
+                    learning.record_actual(c,cfg,p,trade_id,reason,net,exit_fee+D(p["entry_fee"]),px,latest.ts,now)
                     c.execute("DELETE FROM positions WHERE id=?",(p["id"],))
                     decision(c,symbol,latest.ts,"exit",reason,0,"exit:"+symbol+":"+str(latest.ts),now)
                 else:
@@ -251,6 +254,7 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
                 vote=signal(bars[:-1]) if name=="baseline" else candidate(bars[:-1],name)
                 votes[name]=vote
                 c.execute("INSERT OR IGNORE INTO strategy_signals VALUES(?,?,?,?,?,?,?,?)",(symbol,latest.ts,name,version,vote[0],str(vote[1]),vote[2],now))
+            learning.capture(c,cfg,symbol,bars,votes,now)
             side,score,why=votes[cfg.strategy]
             why=VERSIONS[cfg.strategy]+": "+why
             if not side:
@@ -291,6 +295,8 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
             c.execute("UPDATE opportunity_ranks SET body=? WHERE symbol=? AND bar=?",(json.dumps(row),symbol,bar))
 
         for score,symbol,bar,side,why,key in sorted(candidates,key=order_key,reverse=True):
+            if learning.veto(c,cfg,symbol,bar.ts,side,now):
+                decision(c,symbol,bar.ts,"rejected","Validated paper learner veto or unavailable prediction",score,key,now);continue
             if c.execute("SELECT 1 FROM decisions WHERE event_key=?",("exit:"+symbol+":"+str(bar.ts),)).fetchone():
                 decision(c,symbol,bar.ts,"wait","Exit processed in same bar",score,key,now);continue
             if c.execute("SELECT 1 FROM positions WHERE symbol=?",(symbol,)).fetchone():
@@ -360,6 +366,7 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
             notional=price*qty*cfg.fx_inr; margin=notional/D(leverage);fee=notional*spec.taker_fee
             store.ledger(c,"entry_fee",-fee,key,now)
             c.execute("INSERT INTO positions(symbol,side,qty,entry,stop,target,margin,fx,fee_rate,mark,opened,entry_fee,peak,leverage,maintenance_tiers,liquidation_fee,hold_policy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",(symbol,side,str(qty),str(price),str(stop),str(target),str(margin),str(cfg.fx_inr),str(spec.taker_fee),str(bar.close),bar.ts,str(fee),str(bar.close),leverage,json.dumps([[str(a),str(b)] for a,b in spec.maintenance_tiers]),str(spec.liquidation_fee or 0),ADAPTIVE_HOLD if cfg.paper_policy_v2 else FIXED_HOLD))
+            learning.record_plan(c,cfg,symbol,bar.ts,side,price,stop,target,qty,margin,leverage,fee,ADAPTIVE_HOLD if cfg.paper_policy_v2 else FIXED_HOLD)
             if cfg.adaptive_allocator:
                 audit(symbol,bar.ts,"paper_open",reason,{**allocation_info,"leverage":leverage,
                       "actual_margin_inr":str(margin),"notional_inr":str(notional)})

@@ -9,7 +9,7 @@ from .market import FRAMES
 from .research import run_archived
 from .strategies import VERSIONS,annotations
 from .market import Candle,dec
-from . import intelligence,validation,ml_research
+from . import intelligence,validation,ml_research,learning
 
 def create_app(cfg=None):
     cfg=cfg or Config();store=Store(cfg)
@@ -50,6 +50,9 @@ def create_app(cfg=None):
                 raise HTTPException(409,"Drawdown protection active. Start a separate paper experiment; prior results are preserved.")
             store.set(c,"paused",str(body.paused).lower())
         return {"paused":body.paused,"mode":"paper"}
+    @app.get("/api/learning")
+    def learning_status(request:Request,authorization:str|None=Header(None)):
+        authorize(request,authorization);return learning.status(store)
     @app.get("/api/ml-research")
     def ml_research_catalog(request:Request,authorization:str|None=Header(None)):
         authorize(request,authorization);return ml_research.catalog()

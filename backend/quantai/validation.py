@@ -7,6 +7,7 @@ def config_hash(cfg):
     d={"source":cfg.source,"strategy":VERSIONS[cfg.strategy],"initial":str(cfg.initial_inr),"fx":str(cfg.fx_inr),"funding":str(cfg.funding_rate),"slippage":str(cfg.slippage),"symbols":cfg.symbols,"scan_limit":cfg.scan_limit,"entries":cfg.paper_entries,"poll":cfg.poll_seconds,"guardian":"v3","execution":"adaptive-tiered-paper-v1","max_paper_leverage":cfg.max_paper_leverage,"scanner":"bulk-v1" if cfg.bulk_scanner else "legacy","quote_poll":cfg.quote_poll_seconds,"hot_universe":cfg.hot_universe}
     if cfg.paper_policy_v2:d["paper_policy"]="split-margin-two-slot-adaptive-horizon-fresh-wave-v1"
     if cfg.adaptive_allocator:d["allocation"]="quality-allocation-v1"
+    if cfg.learning_gate:d["learning_gate"]="reviewed-frozen-paper-veto-v1"
     return hashlib.sha256(json.dumps(d,sort_keys=True).encode()).hexdigest()
 
 def start(store,now=None):

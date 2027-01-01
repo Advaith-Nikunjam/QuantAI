@@ -122,8 +122,9 @@ function overviewEngineHTML(s){
  if(!positions.length)return '<p class="empty">No open paper positions. '+(s.guardian_status?.drawdown_blocked?'Guardian drawdown protection is active.':'Waiting for eligible opportunities.')+'</p>';
  return positions.map(p=>'<button type="button" class="overview-position" data-open-position="'+escape(p.symbol)+'"><div><b>'+escape(pair(p.symbol))+'</b><small><span class="'+(p.side>0?'green':'red')+'">'+(p.side>0?'LONG':'SHORT')+'</span> · '+escape(p.leverage||1)+'x · '+escape(money(p.margin))+' margin</small></div><div><b class="'+pnlClass(p.pnl)+'">'+escape(pnlLabel(p.pnl))+'</b><small>View chart &amp; levels ›</small></div></button>').join('');
 }
+function learningSummary(s){const l=s.learning;if(!l?.enabled)return 'Current policy: '+s.strategy+' · Experimental only; learning not enabled.';const active=l.gate&&l.approved&&l.qualified&&!l.error&&l.last_cycle&&Date.now()/1000-l.last_cycle<300;return 'Current policy: '+s.strategy+' · '+(active?'Reviewed paper ML veto':l.gate?'ML veto blocking unverified entries':l.error?'Learning unavailable · '+l.error:l.last_cycle?'Shadow learning · no ML order authority':'Learning starting')+' · '+l.candidates+' signals recorded · '+l.mature_outcomes+' proxy outcomes reviewed · '+l.actual_outcomes+' actual exits recorded'+(l.latest_proxy?' · Model trained':' · Gathering evidence');}
 function renderOverviewEngine(s){
- $('enginePolicyStatus').textContent='Current policy: '+s.strategy+' · Experimental only; no validated ML model active.'+(s.paper_run_started?' · Run started '+time(s.paper_run_started):'');
+ $('enginePolicyStatus').textContent=learningSummary(s)+(s.paper_run_started?' · Run started '+time(s.paper_run_started):'');
  $('overviewOpenPositions').innerHTML=overviewEngineHTML(s);
  $('overviewOpenPositions').querySelectorAll('[data-open-position]').forEach(b=>b.onclick=()=>{if(!state?.positions?.some(p=>p.symbol===b.dataset.openPosition))return;activeSymbol=b.dataset.openPosition;navigate('positions')});
 }

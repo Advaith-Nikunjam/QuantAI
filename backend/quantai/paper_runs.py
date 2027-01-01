@@ -13,6 +13,7 @@ from .config import Config
 from .store import Store
 from .validation import config_hash
 from .engine import MAX_DRAWDOWN
+from .learning import COPY_TABLES as LEARNING_TABLES
 
 # These are immutable/public research observations, not execution state.
 COPY_TABLES = {
@@ -62,7 +63,8 @@ def create_run(cfg, destination, reason, now=None):
                 c.execute("UPDATE ledger SET ts=? WHERE event_key='initial'",(now,))
                 c.executemany('INSERT INTO completed_paper_runs VALUES(?,?,?)',history)
                 c.execute('INSERT INTO completed_paper_runs VALUES(?,?,?)',(prior['run_id'],now,json.dumps(prior,allow_nan=False)))
-                for table,columns in COPY_TABLES.items():
+                for table,columns in {**COPY_TABLES,**LEARNING_TABLES}.items():
+                    if not old.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():continue
                     fields=','.join(columns);query=f'SELECT {fields} FROM {table}'
                     ins=f'INSERT INTO {table}({fields}) VALUES({",".join("?" for _ in columns)})'
                     cur=old.execute(query)
