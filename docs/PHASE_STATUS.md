@@ -129,3 +129,13 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
   dependencies, historical raw data and fitted models are not deployed.
 - No execution, worker, allocation, risk limits, paper account or strategy changes.
   Only the API container needs rebuilding/recreating for this update.
+
+### Production paper incident audit (read-only)
+- Added `infra/paper_diagnostic.py` to distinguish stale/missing observations,
+  strategy abstention, rejection gates, loss circuit breakers, drawdown, and
+  realized paper-trade outcomes including fees, exit reasons and quality scores.
+  Reads the existing worker configuration and SQLite database in read-only mode.
+- Can be executed from the verified Git revision without updating the checkout
+  or rebuilding a service. No entry, exit, leverage, data or risk changes.
+- Production findings require the actual VM report; historical proxy research alone
+  cannot identify the live paper incident's root cause.
