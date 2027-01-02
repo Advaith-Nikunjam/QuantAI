@@ -266,3 +266,14 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
 - Expanded current-run audit includes recent decision/rejection counts, net
   results after modeled costs and learning health, without changing the
   ledger or resuming entries. No live order authority exists.
+
+### Jan 2, 2027 — Adaptive post-trade research
+- Immutable delayed 60-minute post-exit follow-up; explicit missing/revised
+  evidence exclusions and matched fixed-plan alternative simulations.
+- Recency-weighted, sample-triggered proxy and actual net/stop-risk ridge learners, separate
+  from daily reference and frozen approval trial; paired prospective
+  comparison, no auto-promotion and no change to order execution.
+- Single dashboard learning progress, compact read-only Azure audit,
+  preserved exit-review history across paper rollovers.
+- Thresholds are research defaults, not verified improvements. Deployment
+  requires operator pause/flat preflight and fresh heartbeat verification.

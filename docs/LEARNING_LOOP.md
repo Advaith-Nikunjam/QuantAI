@@ -133,3 +133,56 @@ actual closures record the exploratory-mode flag; these labels may contribute
 to research fitting, but cannot count as protected forward approval evidence.
 Restore the gates before freezing validation or approving any model. Changing
 the gate is not an investment recommendation or evidence of profitability.
+
+## Adaptive shadow research and post-exit follow-up
+The new loop adds immutable reviews for actual paper exits: wait for the next
+12 completed five-minute bars (60 minutes), then an additional 30-minute
+observation buffer. It records favorable/adverse excursions relative to entry,
+whether the original target was later observed and whether the exit stop was
+crossed further. These are descriptive observations, not causal explanations:
+a later target does not establish that a stop was wrong. Missing data can
+backfill for up to 24 hours; known revisions, degraded exits and invalid paths
+are marked/excluded. Late revisions invalidate the relevant aggregates. Older
+recorded actual outcomes can be reviewed from preserved archives; missing exact
+entry plans are not reconstructed.
+
+On matched, revision-free 65-minute post-entry paths with exact captured entry
+plans, compare fixed 30m, fixed 60m, 25% tighter initial stop, and one-bar-delayed
+30m entry with percentage distances preserved. These predeclared alternatives
+are price-path research per unit notional, with entry/exit fees, modeled exit
+slippage (including a stressed-exit variant), adverse funding and conservative
+stop-first ordering. They do not replay trailing stops, liquidation, available
+margin or portfolio execution. No automatic widening of stops or sizing change.
+The alternative labels are diagnostics only, not training targets.
+
+In addition to the daily reference models, a minute-level worker checks
+adaptive fit eligibility every five minutes. Adaptive proxy/actual models use
+the same 300/60 distinct eligible floors, with recency weighting (three-day
+half-life, 0.20 weight floor based on observation time), effective sample
+floor 65% of the minimum, and at least 20/5 newly available eligible examples
+and one hour since last successful fit. All thresholds are provisional
+engineering choices, not optimized parameters. First fit occurs as soon as
+the sample qualifies; subsequent fits use only already committed labels,
+with a strict availability cutoff and late revision checks. Actual net returns
+and hypothetical proxy returns remain separate. The adaptive return model IDs
+are recorded at decision time alongside daily reference predictions. A paired
+14-day shadow report compares scores on the same eligible baseline-direction
+opportunities, with abstentions counted as zero per opportunity. It is not
+account-level P&L or statistically conclusive evidence.
+
+A second adaptive learner for each label family learns a signed stop-event
+target from the same point-in-time features and sample gates, separately from
+net return. Prospective clipped score squared error is compared against each
+model's training stop prevalence. This is an uncalibrated research score,
+not a win/loss probability or entry rule. No automatic changes to stops,
+margin or leverage follow from these models.
+
+The adaptive models never become frozen approval candidates or affect
+orders. A separate prospective validation decision remains required; there
+is no automatic live or paper policy promotion. The existing frozen daily
+trial and Guardian are unchanged. All artifacts and exit reviews survive
+run rollover. The main overview shows eligible sample progress, shadow model
+status and exit-review counts. Read the compact diagnostics with
+`sh infra/check_adaptive_learning.sh` after a verified deployment. Existing
+account and ledger are preserved by `sh infra/deploy_learning_workspace.sh`
+without the rollover option.

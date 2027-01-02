@@ -39,6 +39,8 @@ class Store:
             """)
             from .learning import SCHEMA
             c.executescript(SCHEMA)
+            from .adaptive import SCHEMA as ADAPTIVE_SCHEMA
+            c.executescript(ADAPTIVE_SCHEMA)
             from .paper_loss_mode import SCHEMA as LOSS_MODE_SCHEMA
             c.executescript(LOSS_MODE_SCHEMA)
             # executescript may end the transaction; serialize idempotent schema migrations.
@@ -148,7 +150,7 @@ class Store:
                 from .market import QUOTE_MAX_AGE
                 ret["quotes"]=[dict(r) for r in c.execute("SELECT * FROM quotes WHERE ts BETWEEN ? AND ? AND retrieved BETWEEN ? AND ?",(now-QUOTE_MAX_AGE,now+5,now-QUOTE_MAX_AGE,now+5))]
             from . import learning
-            ret["learning"]={"enabled":self.cfg.learning_enabled,"gate":self.cfg.learning_gate,"candidates":c.execute("SELECT COUNT(*) FROM learning_candidates").fetchone()[0],"mature_outcomes":c.execute("SELECT COUNT(*) FROM learning_labels").fetchone()[0],"actual_outcomes":c.execute("SELECT COUNT(*) FROM learning_actual").fetchone()[0],"last_cycle":learning.get(c,"last_cycle"),"error":learning.get(c,"error"),"latest_proxy":learning.get(c,"daily_proxy"),"latest_actual":learning.get(c,"daily_actual"),"approved":learning.get(c,"approved"),"qualified":learning.get(c,"review",{}).get("qualified",False)}
+            ret["learning"]={"enabled":self.cfg.learning_enabled,"gate":self.cfg.learning_gate,"candidates":c.execute("SELECT COUNT(*) FROM learning_candidates").fetchone()[0],"mature_outcomes":c.execute("SELECT COUNT(*) FROM learning_labels").fetchone()[0],"actual_outcomes":c.execute("SELECT COUNT(*) FROM learning_actual").fetchone()[0],"last_cycle":learning.get(c,"last_cycle"),"error":learning.get(c,"error"),"latest_proxy":learning.get(c,"daily_proxy"),"latest_actual":learning.get(c,"daily_actual"),"approved":learning.get(c,"approved"),"qualified":learning.get(c,"review",{}).get("qualified",False),"adaptive":learning.get(c,"adaptive_progress",{}),"exit_reviews":c.execute("SELECT COUNT(*) FROM learning_exit_reviews").fetchone()[0]}
             ret["mode"]="paper";ret["phase"]="research";ret["entry_enabled"]=self.cfg.paper_entries
             ret["strategy"]=self.cfg.strategy
             ret["paper_run_id"]=self.get(c,"paper_run_id",self.cfg.db.stem)

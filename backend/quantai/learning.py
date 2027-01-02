@@ -41,6 +41,7 @@ COPY_TABLES={
 'learning_models':('id','family','created','body'),
 'learning_predictions':('candidate_id','model_id','observed','score'),
 }
+# Imported only after core declarations, to avoid a module-level cycle.
 def dumps(o):return json.dumps(o,allow_nan=False,sort_keys=True,separators=(',',':'))
 def get(c,k,default=None):
     r=c.execute('SELECT value FROM learning_state WHERE key=?',(k,)).fetchone()
@@ -80,7 +81,7 @@ def capture(c,cfg,symbol,bars,votes,now):
         if not 0<=now-int(b['ts'])<=120 or not D(0)<=fee<D('.02') or not D(0)<=spread<=D('.003'):return
         # Not allowed to learn a snapshot from a known revision.
         if c.execute("SELECT 1 FROM ingestion_conflicts WHERE symbol=? AND frame='5m' AND bar_ts BETWEEN ? AND ? AND received<=? LIMIT 1",(symbol,bars[-33].ts if len(bars)>=33 else bars[0].ts,bar.ts,now)).fetchone():return
-        mids={get(c,k) for k in ('daily_proxy','daily_actual','trial','approved')}-{None}
+        mids={get(c,k) for k in ('daily_proxy','daily_actual','adaptive_proxy','adaptive_actual','adaptive_stop_proxy','adaptive_stop_actual','trial','approved')}-{None}
         models={mid:model(c,mid) for mid in mids}
         for side in sorted({v[0] for v in votes.values()} & {-1,1}):
             x=vector(bars,votes,side,spread,fee)
@@ -170,17 +171,21 @@ def solve(a,b):
                 z=a[k][i];a[k]=[x-z*y for x,y in zip(a[k],a[i])]
     return [r[-1] for r in a]
 
-def fit(rows,family,now):
+def fit(rows,family,now,weights=None):
     xs=[x for x,y in rows];ys=[y for x,y in rows];n=len(xs);p=len(FEATURES)
     if n<(MIN_PROXY if family=='proxy' else MIN_ACTUAL):return None
     if not all(math.isfinite(y) for y in ys) or min(ys)>=0 or max(ys)<=0:return None
-    avg=[mean(v) for v in zip(*xs)];scale=[max(1e-8,math.sqrt(mean((v-m)**2 for v in col))) for col,m in zip(zip(*xs),avg)];ym=mean(ys)
+    weights=[1.]*n if weights is None else weights
+    if len(weights)!=n or not all(math.isfinite(w) and w>0 for w in weights):return None
+    total=sum(weights)
+    weighted=lambda values:sum(w*v for w,v in zip(weights,values,strict=True))/total
+    avg=[weighted(v) for v in zip(*xs)];scale=[max(1e-8,math.sqrt(weighted([(v-m)**2 for v in col]))) for col,m in zip(zip(*xs),avg)];ym=weighted(ys)
     a=[[0.]*p for _ in range(p)];b=[0.]*p
-    for x,y in rows:
+    for (x,y),w in zip(rows,weights,strict=True):
         z=[(v-m)/s for v,m,s in zip(x,avg,scale)]
         for j in range(p):
-            b[j]+=z[j]*(y-ym)
-            for k in range(j,p):a[j][k]+=z[j]*z[k]
+            b[j]+=w*z[j]*(y-ym)
+            for k in range(j,p):a[j][k]+=w*z[j]*z[k]
     for j in range(p):
         a[j][j]+=20.
         for k in range(j+1,p):a[k][j]=a[j][k]
@@ -188,20 +193,24 @@ def fit(rows,family,now):
     m['id']=hashlib.sha256(dumps(m).encode()).hexdigest()[:24]
     return m
 
-def training_rows(c,family,cutoff):
+def training_examples(c,family,cutoff):
     # Chronological availability and revision checks at CURRENT fitting cutoff.
     # One example per side/symbol/hour to reduce overlapping training paths.
-    q=("SELECT s.*,l.available,l.body AS label FROM learning_candidates s JOIN learning_labels l ON l.candidate_id=s.id WHERE l.available<? AND s.observed<? ORDER BY s.observed DESC LIMIT 10000" if family=='proxy' else
-       "SELECT s.*,l.available,l.body AS label FROM learning_candidates s JOIN learning_actual l ON l.candidate_id=s.id WHERE l.available<? AND s.observed<? ORDER BY s.observed DESC LIMIT 10000")
+    q=("SELECT s.*,l.available,l.body AS label FROM learning_candidates s JOIN learning_labels l ON l.candidate_id=s.id WHERE l.available<? AND s.observed<? ORDER BY s.observed DESC,s.id LIMIT 10000" if family=='proxy' else
+       "SELECT s.*,l.available,l.body AS label FROM learning_candidates s JOIN learning_actual l ON l.candidate_id=s.id WHERE l.available<? AND s.observed<? ORDER BY s.observed DESC,s.id LIMIT 10000")
     out=[];seen=set()
     for r in c.execute(q,(cutoff,cutoff)):
         o=json.loads(r['label']);x=json.loads(r['body'])
         k=(r['symbol'],r['side'],r['bar']//3600)
         if k in seen or not o['eligible'] or revised(c,r['symbol'],x['lookback_start'],o.get('closed',r['bar']+HORIZON*BAR),cutoff):continue
         if r['observed']>=r['available']:continue
-        seen.add(k);out.append((x['x'],o['net_bps']))
+        stopped=(o.get('exit')=='stop' if family=='proxy' else 'protective stop' in o.get('reason','').lower())
+        seen.add(k);out.append((x['x'],o['net_bps'],r['available'],r['observed'],stopped))
         if len(out)>=3000:break
     return out
+
+def training_rows(c,family,cutoff):
+    return [(x,y) for x,y,_,_,_ in training_examples(c,family,cutoff)]
 
 def trial_review(c,mid,now):
     m=model(c,mid)
@@ -242,11 +251,19 @@ def cycle(store,now=None):
     """Bounded read snapshot; train outside trading transaction, commit briefly."""
     now=int(time.time()) if now is None else now
     if not store.cfg.learning_enabled or store.cfg.source!='coindcx':return
+    from . import adaptive
     conn=sqlite3.connect(store.cfg.db.resolve().as_uri()+'?mode=ro',uri=True);conn.row_factory=sqlite3.Row
     try:
         conn.execute('BEGIN');pending=list(conn.execute("""SELECT s.* FROM learning_candidates s LEFT JOIN learning_labels l ON l.candidate_id=s.id
             WHERE l.candidate_id IS NULL AND s.bar<=? ORDER BY s.bar LIMIT 250""",(now-(HORIZON+1)*BAR-REVIEW_DELAY,)))
         labels=[(r['id'],now,dumps(o)) for r in pending if (o:=mature(conn,r,now)) is not None]
+        exit_reviews=adaptive.pending_reviews(conn,now)
+        # Fit against only previously committed labels. A newly matured batch is
+        # visible on the next cycle, and no model sees its own future outcomes.
+        adaptive_due=now-get(conn,'adaptive_checked_at',0)>=300 or not get(conn,'adaptive_progress')
+        adaptive_models,progress=adaptive.train(conn,now) if adaptive_due else ([],None)
+        last_report=get(conn,'adaptive_review_at',0)
+        paired={f:{**adaptive.paired_review(conn,f,now),'stop_risk':adaptive.stop_score_review(conn,f,now)} for f in adaptive.FAMILIES} if now-last_report>=300 else None
         day=now//86400;last=get(conn,'trained_day',-1);models=[]
         if day>last:
             for family in ('proxy','actual'):
@@ -256,6 +273,14 @@ def cycle(store,now=None):
     finally:conn.close()
     with store.tx() as c:
         c.executemany('INSERT OR IGNORE INTO learning_labels VALUES(?,?,?)',labels)
+        c.executemany('INSERT OR IGNORE INTO learning_exit_reviews VALUES(?,?,?)',exit_reviews)
+        for m in adaptive_models:
+            c.execute('INSERT OR IGNORE INTO learning_models VALUES(?,?,?,?)',(m['id'],m['family'],now,dumps(m)))
+            put(c,m['family'],m['id'])
+        if progress is not None:
+            put(c,'adaptive_progress',progress);put(c,'adaptive_checked_at',now)
+        if paired is not None:
+            put(c,'adaptive_comparison',paired);put(c,'adaptive_review_at',now)
         for m in models:
             c.execute('INSERT OR IGNORE INTO learning_models VALUES(?,?,?,?)',(m['id'],m['family'],now,dumps(m)))
             put(c,'daily_'+m['family'],m['id'])
@@ -272,12 +297,13 @@ def cycle(store,now=None):
             put(c,'approved',None);put(c,'approval_revoked_at',now)
 
 def status(store):
+    from . import adaptive
     with store.tx() as c:
         actual=[json.loads(r[0]) for r in c.execute('SELECT body FROM learning_actual ORDER BY available DESC LIMIT 1000')]
         exits={}
         for o in actual:
             k=o['reason'];v=exits.setdefault(k,{'count':0,'net_inr':D(0)});v['count']+=1;v['net_inr']+=D(o['net_inr'])
-        return {'enabled':store.cfg.learning_enabled,'mode':'paper_veto' if store.cfg.learning_gate else 'shadow_only','candidates':c.execute('SELECT COUNT(*) FROM learning_candidates').fetchone()[0],'mature_outcomes':c.execute('SELECT COUNT(*) FROM learning_labels').fetchone()[0],'actual_outcomes':c.execute('SELECT COUNT(*) FROM learning_actual').fetchone()[0],'last_cycle':get(c,'last_cycle'),'error':get(c,'error'),'latest_proxy':get(c,'daily_proxy'),'latest_actual':get(c,'daily_actual'),'trial':get(c,'trial'),'approved':get(c,'approved'),'review':get(c,'review',{'qualified':False}),'recorded_decisions':{r[0]:r[1] for r in c.execute('SELECT state,COUNT(*) FROM learning_decisions GROUP BY state')},'actual_plans':c.execute('SELECT COUNT(*) FROM learning_plans').fetchone()[0],'recent_actual_exit_analysis':{k:{'count':v['count'],'net_inr':str(v['net_inr'])} for k,v in exits.items()},'note':'Daily research models do not control orders unless a separate frozen model is reviewed and explicitly enabled.'}
+        return {'enabled':store.cfg.learning_enabled,'mode':'paper_veto' if store.cfg.learning_gate else 'shadow_only','candidates':c.execute('SELECT COUNT(*) FROM learning_candidates').fetchone()[0],'mature_outcomes':c.execute('SELECT COUNT(*) FROM learning_labels').fetchone()[0],'actual_outcomes':c.execute('SELECT COUNT(*) FROM learning_actual').fetchone()[0],'last_cycle':get(c,'last_cycle'),'error':get(c,'error'),'latest_proxy':get(c,'daily_proxy'),'latest_actual':get(c,'daily_actual'),'trial':get(c,'trial'),'approved':get(c,'approved'),'review':get(c,'review',{'qualified':False}),'recorded_decisions':{r[0]:r[1] for r in c.execute('SELECT state,COUNT(*) FROM learning_decisions GROUP BY state')},'actual_plans':c.execute('SELECT COUNT(*) FROM learning_plans').fetchone()[0],'recent_actual_exit_analysis':{k:{'count':v['count'],'net_inr':str(v['net_inr'])} for k,v in exits.items()},'adaptive':get(c,'adaptive_progress',{}),'adaptive_forward_comparison':get(c,'adaptive_comparison',{}),'post_trade_review':adaptive.report(c,int(time.time())),'note':'Daily and adaptive research models do not control orders unless a separate frozen model is reviewed and explicitly enabled; adaptive models cannot be promoted by this loop.'}
 
 def veto(c,cfg,symbol,bar,side,now):
     if not cfg.learning_gate:return False
