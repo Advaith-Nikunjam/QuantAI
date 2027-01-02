@@ -100,3 +100,26 @@ Verify worker/quote/learning timestamps and feed before resuming through the UI.
 Shadow mode learns even while entries are paused; unvalidated models do not
 control orders. No keys, live trade endpoints, arbitrary leverage, or risk
 relaxation are introduced.
+
+## Temporary exploratory paper loss limits
+Pause entries and wait for zero open positions. Upgrade without the rollover
+flag to retain the current account, including all earlier losses:
+```sh
+cd /opt/QuantAI
+git pull --ff-only origin main
+sh infra/deploy_learning_workspace.sh
+```
+After fresh worker/learning verification, open Guardian and choose
+"Disable account loss limits for paper research". The explicitly confirmed
+action remains paused, logs the mode transition, preserves equity and disables
+only the 5% drawdown/2% UTC-day account stops. Resume separately when ready.
+Restore both limits using Guardian with paused, flat account before any final
+prospective evaluation; restoring does not waive a drawdown already incurred.
+If the protected drawdown stop is then reached, keep the historical ledger
+and use a separately documented paper-run rollover for the next experiment.
+
+The current status command is compatible with the previous learning release
+as well (git pull alone updates this host-side diagnostic):
+```sh
+sh infra/check_learning_workspace.sh
+```

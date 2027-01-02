@@ -11,6 +11,7 @@ from statistics import mean
 from .strategies import features,VERSIONS
 from .market import Candle
 from .store import Store
+from .paper_loss_mode import bypassed,KEY
 
 VERSION='feedback-v1'
 BAR=300
@@ -85,7 +86,7 @@ def capture(c,cfg,symbol,bars,votes,now):
             x=vector(bars,votes,side,spread,fee)
             if x is None:continue
             cid=key(c,symbol,bar.ts,side)
-            body={'version':VERSION,'x':x,'entry_close':str(bar.close),'lookback_start':bars[-33].ts if len(bars)>=33 else bars[0].ts,'fee':str(fee),'spread':str(spread),'slip':str(cfg.slippage),'funding':str(cfg.funding_rate),'votes':{k:{'version':VERSIONS[k],'side':v[0],'score':str(v[1]),'reason':v[2]} for k,v in votes.items()},'baseline_side':votes[cfg.strategy][0],'policy':cfg.strategy,'hold_policy':'adaptive' if cfg.paper_policy_v2 else 'fixed'}
+            body={'research_loss_bypass':bypassed(c,cfg),'version':VERSION,'x':x,'entry_close':str(bar.close),'lookback_start':bars[-33].ts if len(bars)>=33 else bars[0].ts,'fee':str(fee),'spread':str(spread),'slip':str(cfg.slippage),'funding':str(cfg.funding_rate),'votes':{k:{'version':VERSIONS[k],'side':v[0],'score':str(v[1]),'reason':v[2]} for k,v in votes.items()},'baseline_side':votes[cfg.strategy][0],'policy':cfg.strategy,'hold_policy':'adaptive' if cfg.paper_policy_v2 else 'fixed'}
             n=c.execute('INSERT OR IGNORE INTO learning_candidates VALUES(?,?,?,?,?,?,?)',(cid,run_id(c),symbol,bar.ts,now,side,dumps(body))).rowcount
             if not n:continue
             for mid,m in models.items():
@@ -119,7 +120,7 @@ def record_actual(c,cfg,p,trade_id,reason,net,fees,px,closed,now):
         if complete:
             for r in path:
                 b=json.loads(r['body']);exc.extend((D(b[k])/entry-1)*D(p['side'])*10000 for k in ('high','low'))
-        body={'mfe_bps':float(max(D(0),*exc)) if exc else None,'mae_bps':float(min(D(0),*exc)) if exc else None,'version':VERSION,'symbol':p['symbol'],'side':p['side'],'opened':p['opened'],'closed':closed,'entry':p['entry'],'exit':str(px),'stop_at_exit':p['stop'],'target':p['target'],'margin':p['margin'],'leverage':p['leverage'],'net_inr':str(net),'fees_inr':str(fees),'net_bps':float(net/notional*10000),'reason':reason,'eligible':bool(exists and complete and exc and 'degraded' not in reason.lower()),'hold_policy':p['hold_policy']}
+        body={'research_loss_bypass':bypassed(c,cfg),'mfe_bps':float(max(D(0),*exc)) if exc else None,'mae_bps':float(min(D(0),*exc)) if exc else None,'version':VERSION,'symbol':p['symbol'],'side':p['side'],'opened':p['opened'],'closed':closed,'entry':p['entry'],'exit':str(px),'stop_at_exit':p['stop'],'target':p['target'],'margin':p['margin'],'leverage':p['leverage'],'net_inr':str(net),'fees_inr':str(fees),'net_bps':float(net/notional*10000),'reason':reason,'eligible':bool(exists and complete and exc and 'degraded' not in reason.lower()),'hold_policy':p['hold_policy']}
         c.execute('INSERT OR IGNORE INTO learning_actual VALUES(?,?,?,?)',(f'{run_id(c)}:trade:{trade_id}',cid if exists else None,now,dumps(body)))
     except (ArithmeticError,ValueError,TypeError,KeyError):return
 
@@ -213,7 +214,7 @@ def trial_review(c,mid,now):
       JOIN learning_labels l ON l.candidate_id=s.id WHERE p.model_id=? AND l.available<=?
       ORDER BY s.observed,s.id LIMIT 20000""",(mid,now)):
         x=json.loads(r['body']);o=json.loads(r['label']);k=(r['symbol'],r['bar']//3600)
-        if r['scored_at']<m['created'] or r['scored_at']!=r['observed'] or r['scored_at']>=r['available'] or x['baseline_side']!=r['side'] or k in seen:continue
+        if x.get('research_loss_bypass',False) or r['scored_at']<m['created'] or r['scored_at']!=r['observed'] or r['scored_at']>=r['available'] or x['baseline_side']!=r['side'] or k in seen:continue
         seen.add(k)
         if not o['eligible'] or revised(c,r['symbol'],x['lookback_start'],r['bar']+HORIZON*BAR,now):bad+=1;continue
         rows.append((r['score'],o['net_bps'],o['stress_bps'],r['symbol'],r['observed']))
@@ -221,7 +222,7 @@ def trial_review(c,mid,now):
       FROM learning_actual a JOIN learning_candidates c ON a.candidate_id=c.id
       JOIN learning_predictions p ON p.candidate_id=c.id WHERE p.model_id=? AND a.available<=?""",(mid,now)):
         o=json.loads(r['body']);x=json.loads(r['context'])
-        if o['eligible'] and r['score']>0 and m['created']<=r['observed']<r['available'] and not revised(c,r['symbol'],x['lookback_start'],o['closed'],now):actual.append(o['net_bps'])
+        if not x.get('research_loss_bypass',False) and not o.get('research_loss_bypass',False) and o['eligible'] and r['score']>0 and m['created']<=r['observed']<r['available'] and not revised(c,r['symbol'],x['lookback_start'],o['closed'],now):actual.append(o['net_bps'])
     pick=[r for r in rows if r[0]>0];days=len({r[4]//86400 for r in pick})
     base=mean([r[1] for r in rows]) if rows else None
     def avg(i):return mean([r[i] for r in pick]) if pick else None
@@ -291,6 +292,7 @@ def approve(store,mid,now=None):
     now=int(time.time()) if now is None else now
     with store.tx() as c:
         if not store.cfg.learning_enabled or store.cfg.source!='coindcx' or Store.get(c,'paused')!='true' or c.execute('SELECT 1 FROM positions').fetchone():raise ValueError('Flat paused paper account required')
+        if Store.get(c,KEY,'false')=='true':raise ValueError('Restore account loss limits before model approval')
         if c.execute('SELECT 1 FROM validation').fetchone():raise ValueError('Frozen experiment cannot change policy')
         if mid!=get(c,'trial') or not trial_review(c,mid,now)['qualified']:raise ValueError('Frozen model does not meet forward evidence requirements')
         from dataclasses import replace

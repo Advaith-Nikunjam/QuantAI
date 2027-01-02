@@ -249,3 +249,20 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
 - Single audited deployment script with database/environment backup, optional
   isolated drawdown-stopped run rollover, history preservation, verification
   and paused entries. Read-only follow-up status script. See LEARNING_LOOP.md.
+
+### Jan 2, 2027 — Explicit exploratory paper loss-limit switch
+- Protected mode remains the default. Authenticated Guardian control can
+  bypass only the 5% peak-to-equity and 2% UTC-day account loss circuit
+  breakers on a paused, flat public paper account with shadow learning and
+  no frozen validation. No virtual capital reset or deletion of losses.
+- Per-trade SL, liquidation modeling, available capital, margin/exposure,
+  risk-based sizing, parallel slot, leverage and data freshness safeguards
+  remain unchanged. The dashboard displays a prominent exploratory warning
+  and both observed threshold breaches; disabling limits does not imply more
+  signals or profitability. Mode transitions are timestamped and auditable.
+- Formal validation and model approval require restored limits. Exploratory
+  outcomes can inform training but are excluded from frozen forward model
+  promotion evidence. A new run defaults to protected mode.
+- Expanded current-run audit includes recent decision/rejection counts, net
+  results after modeled costs and learning health, without changing the
+  ledger or resuming entries. No live order authority exists.

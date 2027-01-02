@@ -39,6 +39,8 @@ class Store:
             """)
             from .learning import SCHEMA
             c.executescript(SCHEMA)
+            from .paper_loss_mode import SCHEMA as LOSS_MODE_SCHEMA
+            c.executescript(LOSS_MODE_SCHEMA)
             # executescript may end the transaction; serialize idempotent schema migrations.
             if not c.in_transaction:c.execute("BEGIN IMMEDIATE")
             for table,columns in {
@@ -163,9 +165,14 @@ class Store:
             risk_dd=D(risk_summary["drawdown"])
             initial=D(risk_summary["initial"])
             daily=sum((D(r[0]) for r in c.execute("SELECT amount FROM ledger WHERE ts>=? AND kind!='deposit'",(now//86400*86400,))),D(0))
+            from .paper_loss_mode import bypassed
+            loss_bypass=bypassed(c,self.cfg)
             ret["guardian_status"]={
+                "research_loss_bypass":loss_bypass,
+                "drawdown_limit_reached":risk_dd>=MAX_DRAWDOWN,
+                "utc_day_loss_blocked":not loss_bypass and daily<=-initial*D(".02"),
                 "drawdown":str(risk_dd),"drawdown_limit":str(MAX_DRAWDOWN),
-                "drawdown_blocked":risk_dd>=MAX_DRAWDOWN,
+                "drawdown_blocked":not loss_bypass and risk_dd>=MAX_DRAWDOWN,
                 "utc_day_ledger":str(daily),"utc_day_loss_limit":str(-initial*D(".02")),
                 "utc_day_loss_limit_reached":daily<=-initial*D(".02"),
                 "entry_window_seconds":ENTRY_MAX_AGE if self.cfg.source=="coindcx" else None,

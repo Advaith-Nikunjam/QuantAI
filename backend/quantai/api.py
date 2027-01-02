@@ -9,7 +9,7 @@ from .market import FRAMES
 from .research import run_archived
 from .strategies import VERSIONS,annotations
 from .market import Candle,dec
-from . import intelligence,validation,ml_research,learning
+from . import intelligence,validation,ml_research,learning,paper_loss_mode
 
 def create_app(cfg=None):
     cfg=cfg or Config();store=Store(cfg)
@@ -46,10 +46,20 @@ def create_app(cfg=None):
         with store.tx() as c:
             from .engine import MAX_DRAWDOWN
             from decimal import Decimal
-            if not body.paused and Decimal(store.summary(c)["drawdown"])>=MAX_DRAWDOWN:
+            summary=store.summary(c)
+            if not body.paused and Decimal(summary["equity"])<=0:
+                raise HTTPException(409,"Insufficient virtual capital")
+            if not body.paused and not paper_loss_mode.bypassed(c,cfg) and Decimal(summary["drawdown"])>=MAX_DRAWDOWN:
                 raise HTTPException(409,"Drawdown protection active. Start a separate paper experiment; prior results are preserved.")
             store.set(c,"paused",str(body.paused).lower())
         return {"paused":body.paused,"mode":"paper"}
+    class ResearchLossMode(BaseModel):
+        bypass:bool
+    @app.post("/api/paper-research/loss-mode")
+    def research_loss_mode(body:ResearchLossMode,request:Request,authorization:str|None=Header(None)):
+        authorize(request,authorization)
+        try:return paper_loss_mode.change(store,body.bypass,int(time.time()))
+        except ValueError as exc:raise HTTPException(409,str(exc))
     @app.get("/api/learning")
     def learning_status(request:Request,authorization:str|None=Header(None)):
         authorize(request,authorization);return learning.status(store)

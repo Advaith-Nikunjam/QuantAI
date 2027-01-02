@@ -6,6 +6,7 @@ import json,time
 from .market import Instrument
 from .strategies import candidate, VERSIONS
 from . import learning
+from .paper_loss_mode import bypassed
 from .allocation import quality_score, targets, exposure_correlation, volatility_leverage_cap, FLOOR
 
 SLIP=D(".0007")
@@ -41,10 +42,10 @@ def maintenance_margin(notional,tiers):
         if remaining<=0:return total
     return None
 
-def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, funding_buffer=D(0), *, split_margin=False, margin_fraction=None, risk_fraction=None):
+def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, funding_buffer=D(0), *, split_margin=False, margin_fraction=None, risk_fraction=None, enforce_drawdown=True):
     equity=D(summary["equity"]); free=D(summary["free"]); existing=D(summary["margin"])
     if equity<=0 or fx<=0:return D(0),"Capital or FX unavailable"
-    if D(summary["drawdown"])>=MAX_DRAWDOWN:return D(0),"Drawdown circuit breaker"
+    if enforce_drawdown and D(summary["drawdown"])>=MAX_DRAWDOWN:return D(0),"Drawdown circuit breaker"
     # Quantity is base-equivalent; currently support only linear unit contracts.
     if spec.contract_value!=1:return D(0),"Unsupported contract multiplier"
     if not 1<=leverage<=5:return D(0),"Unsupported modeled leverage"
@@ -88,14 +89,14 @@ def guardian_size(summary, price, stop, fx, spec, slippage=SLIP, leverage=1, fun
             return D(0),"Modeled liquidation buffer insufficient"
     return quantity,"Guardian approved within modeled limits"
 
-def choose_size(summary,price,stop,cfg,spec,allocation=None):
+def choose_size(summary,price,stop,cfg,spec,allocation=None,*,enforce_drawdown=True):
     """Size by modeled stop-loss risk first; choose least leverage for the largest
     feasible risk-constrained size, without treating a signal score as probability."""
     cap=min(cfg.max_paper_leverage,allocation.get("max_leverage",cfg.max_paper_leverage)) if allocation else cfg.max_paper_leverage
     funding_buffer=abs(cfg.funding_rate or D(0)) if cfg.max_paper_leverage>1 else D(0)
     margin_fraction=allocation["margin_fraction"] if allocation else None
     risk_fraction=allocation["risk_fraction"] if allocation else None
-    attempts=[(guardian_size(summary,price,stop,cfg.fx_inr,spec,cfg.slippage,L,funding_buffer,split_margin=cfg.paper_policy_v2,margin_fraction=margin_fraction,risk_fraction=risk_fraction),L) for L in range(1,cap+1)]
+    attempts=[(guardian_size(summary,price,stop,cfg.fx_inr,spec,cfg.slippage,L,funding_buffer,split_margin=cfg.paper_policy_v2,margin_fraction=margin_fraction,risk_fraction=risk_fraction,enforce_drawdown=enforce_drawdown),L) for L in range(1,cap+1)]
     best,L=max(attempts,key=lambda x:(x[0][0],-x[1]))
     qty,reason=best
     if not qty and cfg.paper_policy_v2 and cap>1:
@@ -114,7 +115,7 @@ def choose_size(summary,price,stop,cfg,spec,allocation=None):
         minimum=(max(spec.min_quantity,spec.min_notional/price)/spec.quantity_increment).to_integral_value(rounding=ROUND_UP)*spec.quantity_increment
         if minimum<=spec.max_qty:
             min_spec=replace(spec,max_qty=minimum)
-            feasible=[(guardian_size(summary,price,stop,cfg.fx_inr,min_spec,cfg.slippage,lev,funding_buffer,risk_fraction=risk_fraction),lev) for lev in range(1,cap+1)]
+            feasible=[(guardian_size(summary,price,stop,cfg.fx_inr,min_spec,cfg.slippage,lev,funding_buffer,risk_fraction=risk_fraction,enforce_drawdown=enforce_drawdown),lev) for lev in range(1,cap+1)]
             for (q,_),lev in reversed(feasible):
                 if q==minimum:
                     return q,lev,"Guardian approved venue-minimum exception within total paper limits"
@@ -156,6 +157,7 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
     slip=cfg.slippage
     with store.tx() as c:
         paused=store.get(c,"paused")=="true"
+        loss_bypass=bypassed(c,cfg)
         missing_open=any(p[0] not in batches for p in c.execute("SELECT symbol FROM positions"))
         feed_safe=store.get(c,"feed")=="connected" and not missing_open
         if cfg.bulk_scanner:
@@ -309,7 +311,7 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
                 decision(c,symbol,bar.ts,"shadow","Entry disabled; research candidate",score,key,now);continue
             day_start=bar.ts//86400*86400
             daily=sum((D(r[0]) for r in c.execute("SELECT amount FROM ledger WHERE ts>=? AND kind!='deposit'",(day_start,))),D(0))
-            if daily <= -D(store.summary(c)["initial"])*D(".02"):
+            if not loss_bypass and daily <= -D(store.summary(c)["initial"])*D(".02"):
                 decision(c,symbol,bar.ts,"rejected","Daily loss circuit breaker",score,key,now);continue
             # Public-feed execution needs explicit funding assumption and a fresh book.
             if cfg.source=="coindcx":
@@ -359,7 +361,7 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
                 if depth_cap<max(spec.min_quantity,spec.min_notional/price):
                     decision(c,symbol,bar.ts,"rejected","Insufficient modeled book depth for exchange minimum",score,key,now);continue
                 spec=replace(spec,max_qty=min(spec.max_qty,depth_cap))
-            qty,leverage,reason=choose_size(summary,price,stop,cfg,spec,allocation)
+            qty,leverage,reason=choose_size(summary,price,stop,cfg,spec,allocation,enforce_drawdown=not loss_bypass)
             if cfg.source=="coindcx" and qty>0 and qty*price>D(bd["ask_depth"] if side==1 else bd["bid_depth"])*D(".01"):
                 qty=D(0);reason="Insufficient modeled book depth"
             if qty<=0:decision(c,symbol,bar.ts,"rejected",reason,score,key,now);continue
@@ -371,6 +373,7 @@ def tick(store,batches,now,*,blocked_symbols=(),entry_ready=None,exit_only=False
                 audit(symbol,bar.ts,"paper_open",reason,{**allocation_info,"leverage":leverage,
                       "actual_margin_inr":str(margin),"notional_inr":str(notional)})
                 why+=f"; quality {D(rankings[symbol]['quality']):.1f}/100; rank {rankings[symbol]['rank']}/{rankings[symbol]['pool_size']}"
+            if loss_bypass:why+="; exploratory paper loss limits bypassed"
             decision(c,symbol,bar.ts,"paper_open",why+"; "+reason+f"; adaptive-paper-v1 {leverage}x; notional INR {notional:.2f}; margin INR {margin:.2f}; holding {ADAPTIVE_HOLD if cfg.paper_policy_v2 else FIXED_HOLD}",score,key,now)
         if cfg.adaptive_allocator:
             for symbol,row in rankings.items():

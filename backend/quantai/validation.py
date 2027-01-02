@@ -15,6 +15,8 @@ def start(store,now=None):
     cfg=store.cfg
     if cfg.source!="coindcx" or not cfg.paper_entries or cfg.fx_inr<=0 or cfg.funding_rate is None:raise ValueError("Public paper source, explicit modeled FX/funding and entry setting required")
     with store.tx() as c:
+        from .paper_loss_mode import KEY
+        if store.get(c,KEY,"false")=="true":raise ValueError("Restore account loss limits before formal validation")
         if c.execute("SELECT 1 FROM validation").fetchone():raise ValueError("Experiment already frozen; use separate database for new experiment")
         if c.execute("SELECT 1 FROM positions").fetchone():raise ValueError("Require flat portfolio at freeze")
         if store.get(c,"feed")!="connected" or now-int(store.get(c,"worker","0"))>300:raise ValueError("Fresh connected public worker required")

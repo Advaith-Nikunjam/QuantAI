@@ -122,3 +122,14 @@ the account, and leaves entries paused. Then use
 heartbeats. No automatic resume. Rollback restores the prior environment,
 not an old image; all databases and build logs remain. No Docker runtime is
 available in the development environment: verify actual Azure logs before use.
+
+## Exploratory account-loss bypass
+The operator may temporarily disable only the 5% account drawdown and 2%
+UTC-day loss gates in a paused, flat public paper account with shadow learning.
+The toggle is authenticated, audit logged, and defaults protected on every
+new run. It does not reset virtual equity, increase sizing/leverage, remove
+trade stops, disable feed controls or activate any model. Both candidates and
+actual closures record the exploratory-mode flag; these labels may contribute
+to research fitting, but cannot count as protected forward approval evidence.
+Restore the gates before freezing validation or approving any model. Changing
+the gate is not an investment recommendation or evidence of profitability.
