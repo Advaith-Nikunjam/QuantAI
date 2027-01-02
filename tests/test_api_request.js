@@ -1,0 +1,24 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const src=fs.readFileSync(path.join(__dirname,'../frontend/app.js'),'utf8');
+const calls=[];
+let response={ok:true,json:async()=>({bypassed:true,paused:true})};
+const ctx={token:'fixture-token',fetch:async(url,opts)=>{calls.push({url,opts});return response}};
+vm.createContext(ctx);
+vm.runInContext(src.slice(src.indexOf('const headers='),src.indexOf('const pages=')),ctx);
+(async()=>{
+ const result=await ctx.setPaperResearchLossMode(true);
+ assert(result.bypassed&&result.paused);
+ assert.equal(calls[0].url,'/api/paper-research/loss-mode');
+ assert.equal(calls[0].opts.method,'POST');
+ assert.equal(calls[0].opts.headers['Content-Type'],'application/json');
+ assert.equal(calls[0].opts.headers.Authorization,'Bearer fixture-token');
+ assert.deepEqual(JSON.parse(calls[0].opts.body),{bypass:true});
+ await ctx.setPaperResearchLossMode(false);
+ assert.deepEqual(JSON.parse(calls[1].opts.body),{bypass:false});
+ assert(src.includes('await setPaperResearchLossMode(bypass)'));
+ response={ok:false,status:422,json:async()=>({detail:[{loc:['body','bypass'],msg:'Field required',input:'do not display'}]})};
+ await assert.rejects(ctx.setPaperResearchLossMode(true),e=>e.message==='HTTP 422: body.bypass: Field required');
+ response={ok:false,status:409,json:async()=>({detail:'Pause paper entries first'})};
+ await assert.rejects(ctx.setPaperResearchLossMode(true),/Pause paper entries first/);
+ console.log('PASS research loss-mode JSON request and readable API errors');
+})().catch(e=>{console.error(e);process.exitCode=1});

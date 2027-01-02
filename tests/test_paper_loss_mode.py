@@ -49,6 +49,15 @@ class PaperLossModeTests(unittest.TestCase):
         self.assertLessEqual(D(state['margin']),D('940')*MAX_EXPOSURE)
         self.assertTrue(any('exploratory paper loss limits bypassed' in d['reason'] for d in state['decisions']))
         with self.s.tx() as c:self.assertEqual(c.execute("SELECT amount FROM ledger WHERE event_key='fixture-loss'").fetchone()[0],'-60')
+    def test_browser_json_content_type_required(self):
+        client=TestClient(create_app(self.cfg))
+        bad=client.post('/api/paper-research/loss-mode',content='{"bypass":true}',headers={'Content-Type':'text/plain;charset=UTF-8'})
+        self.assertEqual(bad.status_code,422)
+        with self.s.tx() as c:self.assertFalse(bypassed(c,self.cfg))
+        good=client.post('/api/paper-research/loss-mode',content='{"bypass":true}',headers={'Content-Type':'application/json'})
+        self.assertEqual(good.status_code,200)
+        self.assertTrue(good.json()['bypassed'])
+        self.assertTrue(good.json()['paused'])
     def test_daily_stop_protected(self):
         self.loss('-25',self.now//86400*86400)
         self.resume();tick(self.s,{self.sym:self.bars},self.now)

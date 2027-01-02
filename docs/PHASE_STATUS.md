@@ -277,3 +277,11 @@ Dec 28, 2026 — built through the paper-research stack. Implementation is not c
   preserved exit-review history across paper rollovers.
 - Thresholds are research defaults, not verified improvements. Deployment
   requires operator pause/flat preflight and fresh heartbeat verification.
+
+### Jan 2, 2027 — Guardian browser request fix
+- Fixed loss-mode switch posting JSON as browser-default text/plain, which
+  was rejected with HTTP 422. Both paper controls now use an explicit JSON
+  request helper; structured validation errors display field/message rather
+  than an object placeholder. No risk, data, model, or execution policy changed.
+- The frontend is served by the API image, so only that service needs rebuilding
+  for this patch. No worker/intelligence restart or database rollover needed.
